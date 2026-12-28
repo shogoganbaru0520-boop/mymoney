@@ -161,7 +161,7 @@ function clean(doc,it,id){
   if(doc==='goals')return{name:str(it.name,30),kind:it.kind==='invest'?'invest':'save',base:num(it.base),target:num(it.target),monthly:num(it.monthly),gain:num(it.gain),acct:str(it.acct,24),main:bool(it.main),o:Number(it.o)||0,s};
   if(doc==='plans')return isD(it.date)?{title:str(it.title,40),date:it.date,day:Math.min(31,Math.max(1,num(it.day)||pd(it.date).getDate())),amt:num(it.amt),kind:['pay','salary','event'].includes(it.kind)?it.kind:'pay',cat:str(it.cat),rep:bool(it.rep),bud:bool(it.bud),auto:it.auto===undefined?/^ins-/.test(id||''):bool(it.auto),done:bool(it.done),s}:null;
   if(doc==='treats')return isD(it.date)?{who:str(it.who,30),date:it.date,amt:num(it.amt),rate:Math.min(200,Math.max(0,num(it.rate))),tag:str(it.tag,12),memo:str(it.memo,100),reps:(Array.isArray(it.reps)?it.reps:[]).filter(r=>r&&isD(r.date)).map(r=>({date:r.date,amt:num(r.amt)})),s}:null;
-  if(doc==='config'){const fm={};for(const k in it.furuMax||{})if(/^\d{4}$/.test(k))fm[k]=num(it.furuMax[k]);const b={};for(const k in it.budgets||{})if(/^\d{4}-\d\d$/.test(k))b[k]=num(it.budgets[k]);const hm=Array.isArray(it.home)?[...new Set(it.home)].filter(k=>k in WID):null;return{...(hm?{home:hm}:{}),furuMax:fm,setup:bool(it.setup),age:AGE.some(a=>a[0]===it.age)?it.age:'',tax:(()=>{const o={};for(const y in it.tax||{}){const t=it.tax[y];if(/^\d{4}$/.test(y)&&t&&typeof t==='object'){o[y]={};for(const k of['pay','si','ideco','quake','med'])o[y][k]=Math.max(0,num(t[k]));o[y].dep=Math.min(9,Math.max(0,num(t.dep)));o[y].sp=bool(t.sp)}}return o})(),start:Math.min(28,Math.max(1,num(it.start)||1)),budget:num(it.budget),budgets:b,rate:Math.min(200,Math.max(0,num(it.rate))),base:num(it.base),baseDate:isD(it.baseDate)?it.baseDate:'',baseAt:Number(it.baseAt)||0}}
+  if(doc==='config'){const fm={};for(const k in it.furuMax||{})if(/^\d{4}$/.test(k))fm[k]=num(it.furuMax[k]);const b={};for(const k in it.budgets||{})if(/^\d{4}-\d\d$/.test(k))b[k]=num(it.budgets[k]);const hm=Array.isArray(it.home)?[...new Set(it.home)].filter(k=>k in WID):null;return{...(hm?{home:hm}:{}),furuMax:fm,setup:bool(it.setup),quick:it.quick!==false,age:AGE.some(a=>a[0]===it.age)?it.age:'',tax:(()=>{const o={};for(const y in it.tax||{}){const t=it.tax[y];if(/^\d{4}$/.test(y)&&t&&typeof t==='object'){o[y]={};for(const k of['pay','si','ideco','quake','med'])o[y][k]=Math.max(0,num(t[k]));o[y].dep=Math.min(9,Math.max(0,num(t.dep)));o[y].sp=bool(t.sp)}}return o})(),start:Math.min(28,Math.max(1,num(it.start)||1)),budget:num(it.budget),budgets:b,rate:Math.min(200,Math.max(0,num(it.rate))),base:num(it.base),baseDate:isD(it.baseDate)?it.baseDate:'',baseAt:Number(it.baseAt)||0}}
   return null}
 const load=docs=>{const o={};let old=0;for(const d in docs){o[d]={};const m=docs[d]?.items||{};for(const i in m){const c=clean(d,m[i],i);if(c?.s)old=1;else if(c)o[d][i]=c}}
   /* 以前の版の見本 (s) は読み込まない。見本の予算も戻す */
@@ -399,7 +399,7 @@ analysis(){
 config(){
   const c=cfg();$('#top').innerHTML=head('設定','予算・データの管理','',1)+'<div class="gap"></div>';
   const li=(a,t,s)=>`<button class="item" data-a="${a}"><span class="grow"><b>${t}</b><span class="sub" style="display:block">${s}</span></span>${I('right')}</button>`;
-  return`<section class="list" style="margin-bottom:38px">${li('form:base','毎月の予算と月の始まり',`${c.budget?`予算 ${yen(c.budget)}`:'予算は未設定'}・毎月${c.start}日始まり・お返し${c.rate}%`)}${li('slip','給与明細から記入','PDFのスクショを貼り付けて、税金や保険料まで記入')}${li('go:accts','口座・資産','銀行、証券、貯金の残高')}${li('setup','はじめの登録をやり直す','口座・予算・固定費・目標をまとめて見直す')}${li('go:todo','やること','年末調整、ふるさと納税、確定申告などの期限')}${li('form:widgets','ホームのウィジェット','追加、並べ替え、非表示')}${li('form:cats','カテゴリ','追加、名前の変更、固定費と変動費の分類')}${li('go:savings','貯金・投資の目的','目標金額と毎月の積立額')}</section>
+  return`<section class="list" style="margin-bottom:38px">${li('form:base','毎月の予算と月の始まり',`${c.budget?`予算 ${yen(c.budget)}`:'予算は未設定'}・毎月${c.start}日始まり・お返し${c.rate}%`)}${li('qset','開いたらすぐ記入画面を出す',c.quick!==false?'オン（押すとオフ）':'オフ（押すとオン）')}${li('slip','給与明細から記入','PDFのスクショを貼り付けて、税金や保険料まで記入')}${li('go:accts','口座・資産','銀行、証券、貯金の残高')}${li('setup','はじめの登録をやり直す','口座・予算・固定費・目標をまとめて見直す')}${li('go:todo','やること','年末調整、ふるさと納税、確定申告などの期限')}${li('form:widgets','ホームのウィジェット','追加、並べ替え、非表示')}${li('form:cats','カテゴリ','追加、名前の変更、固定費と変動費の分類')}${li('go:savings','貯金・投資の目的','目標金額と毎月の積立額')}</section>
   <section class="card"><h2>残高照合</h2><p class="sub">普段使う口座について、記録から計算した残高と、通帳やアプリの残高を比べます。記入もれを見つけられます。</p>${mainA()?`<p style="margin:12px 0">${esc(mainA().name)}の記録上の残高 ${Y(cash(),'mid')}</p>`:'<p style="margin:12px 0">まず、普段使う口座を登録してください。</p>'}<button class="btn s w" data-a="${mainA()?'form:cash':'go:accts'}">${mainA()?'実際の残高と比べる':'口座を登録する'}</button></section>
   <section class="card"><h2>バックアップ</h2><p class="sub" style="margin-bottom:12px">${mode==='local'?'記録はこのiPhoneの中にだけ保存されています。機種変更や故障に備えて、月に1回「ファイルに保存」でiCloud Driveに残してください。':'記録はあなたのアカウントに自動保存され、ほかの人には見えません。'}</p><div class="two">${dl?`<button class="btn s" data-a="save:json">ファイルに保存</button><button class="btn s" data-a="save:csv">CSVで保存</button>`:`<button class="btn s" data-a="copy:json">データをコピー</button><button class="btn s" data-a="copy:csv">CSVをコピー</button>`}</div><button class="btn s w" style="margin-top:12px" data-a="form:restore">バックアップから復元</button></section>
   <section class="card" style="display:grid;gap:12px"><h2>データの削除</h2><button class="btn r w" data-a="form:wipe">すべての記録を消す</button></section>`}
@@ -475,25 +475,30 @@ const close=()=>{form=en=sl=null;dlg.close()};
 dlg.addEventListener('close',()=>{if(!dlg.open){form=en=sl=null;queue=[];if(su){su=null;if(!cfg().setup)commit([['config','main',{...cfg(),setup:true}]],'☰のメニューの「はじめの登録」から、いつでも登録できます',false)}}});dlg.addEventListener('click',e=>{if(e.target===dlg&&!su)close()});
 const sheetHead=t=>`<div class="row sp" style="margin-bottom:10px"><h2>${t}</h2><button class="ic" type="button" data-a="close" aria-label="閉じる">${I('x')}</button></div>`;
 function entry(o){form=sl=null;en={id:'',t:'out',amt:'',cat:'',date:today(),memo:'',ex:false,neg:false,...o};drawEntry()}
+/* よく使うカテゴリを先に出す (この90日の回数順)。新しい支出では8個まで */
+const often=l=>{const f=addD(today(),-90),n={};allTx().forEach(t=>{if(t.date>=f&&!t.slip&&!/^a-/.test(t.id))n[t.cat]=(n[t.cat]||0)+1});return[...l].sort((a,b)=>(n[b.id]||0)-(n[a.id]||0)||!!a.fix-!!b.fix||a.o-b.o)};
+/* 打っている金額を引いた後の残り */
+function leftLine(){const m=M(nowPer()),[a,b]=range(nowPer()),v=en.t==='out'&&!en.ex&&!en.id&&en.date>=a&&en.date<=b?num(en.amt):0;return m.budget?`あと使えるお金 <b class="n ${m.left-v<0?'red':''}" style="font-weight:600;color:${m.left-v<0?'':'var(--ink)'}">${yen(m.left-v)}</b>`:''}
 function drawEntry(){
-  const list=en.t==='save'?goals().map(g=>({id:g.id,name:g.name,icon:g.kind==='invest'?'sprout':'pig'})):cats(en.t);
-  open(sheetHead(en.id?'記録を編集':'記録する')+`<div style="display:grid;gap:10px"><div class="seg">${[['out','支出'],['in','収入'],['save','貯金']].map(([k,n])=>`<button data-a="et:${k}" aria-pressed="${en.t===k}">${n}</button>`).join('')}</div>
+  const base=en.t==='save'?goals().map(g=>({id:g.id,name:g.name,icon:g.kind==='invest'?'sprout':'pig'})):cats(en.t),all=en.id||en.t!=='out'?base:often(base),few=!en.id&&!en.more&&all.length>8,list=few?all.slice(0,7):all,open1=en.id||en.det;
+  open(sheetHead(en.id?'記録を編集':en.t==='out'?'使ったお金を記入':en.t==='in'?'収入を記入':'貯金・投資へ移す')+`<div style="display:grid;gap:10px"><div class="seg">${[['out','支出'],['in','収入'],['save','貯金']].map(([k,n])=>`<button data-a="et:${k}" aria-pressed="${en.t===k}">${n}</button>`).join('')}</div>
   <input id="amt" inputmode="none" autocomplete="off" aria-label="金額" value="${yen(num(en.amt))}">
-  <div class="two"><input id="e-date" type="date" aria-label="日付" value="${en.date}"><input id="e-memo" placeholder="メモ（任意）" aria-label="メモ" maxlength="100" value="${esc(en.memo)}"></div>
-  ${!en.id&&en.t==='in'?'<button class="btn s w" data-a="slip">給与明細から記入</button>':''}
-  ${en.t!=='in'?`<div class="chips"><button data-a="${en.t==='out'?'ex':'neg'}" aria-pressed="${en.t==='out'?en.ex:en.neg}">${en.t==='out'?'予算に含めない':'引き出す'}</button></div>`:''}
-  <p class="sub">${en.id?'カテゴリを選び直して保存できます':en.t==='save'?'金額を入れて、貯金先をタップすると保存':'金額を入れて、カテゴリをタップすると保存'}</p>
-  <div class="cats">${list.map(c=>`<button data-a="ec:${esc(c.id)}" aria-pressed="${en.cat===c.id}">${I(c.icon)}<span>${esc(c.name)}</span></button>`).join('')||'<p class="sub" style="grid-column:1/-1">貯金・投資の画面で、先に目的を追加してください。</p>'}</div>
+  <p class="sub" id="e-left" style="text-align:center">${leftLine()}</p>
+  <div class="cats">${list.map(c=>`<button data-a="ec:${esc(c.id)}" aria-pressed="${en.cat===c.id}">${I(c.icon)}<span>${esc(c.name)}</span></button>`).join('')||'<p class="sub" style="grid-column:1/-1">貯金・投資の画面で、先に目的を追加してください。</p>'}${few?`<button data-a="emore">${I('dots')}<span>ほか</span></button>`:''}</div>
   <div class="keys">${[1,2,3,4,5,6,7,8,9,'00',0].map(k=>`<button data-a="key:${k}">${k}</button>`).join('')}<button data-a="key:x" aria-label="1文字消す">${I('del')}</button></div>
+  <p class="sub" style="text-align:center">${en.id?'カテゴリを選び直して保存できます':en.t==='save'?'金額を打って、貯金先を押すと保存':'金額を打って、カテゴリを押すと保存'}</p>
+  ${!en.id&&en.t==='in'?'<button class="btn s w" data-a="slip">給与明細から記入</button>':''}
+  <details id="e-det" ${open1?'open':''}><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--blue)">日付・メモ${en.date===today()?'':`（${+en.date.slice(5,7)}/${+en.date.slice(8)}）`}</summary><div style="display:grid;gap:10px"><div class="two"><input id="e-date" type="date" aria-label="日付" value="${en.date}"><input id="e-memo" placeholder="メモ（任意）" aria-label="メモ" maxlength="100" value="${esc(en.memo)}"></div>
+  ${en.t!=='in'?`<div class="chips"><button data-a="${en.t==='out'?'ex':'neg'}" aria-pressed="${en.t==='out'?en.ex:en.neg}">${en.t==='out'?'予算に含めない':'引き出す'}</button></div>`:''}</div></details>
   ${en.id?`<div class="two"><button class="btn r" data-a="edel">削除</button><button class="btn" data-a="esave">保存</button></div>`:''}</div>`);
-  $('#amt').focus({preventScroll:true})}
-const amtShow=()=>{$('#amt').value=yen(num(en.amt))};
+  $('#e-det').addEventListener('toggle',e=>{if(en)en.det=e.target.open});$('#amt').focus({preventScroll:true})}
+const amtShow=()=>{$('#amt').value=yen(num(en.amt));$('#e-left').innerHTML=leftLine()};
 function saveEntry(){
   const a=num(en.amt);if(a<=0){toast('先に金額を入れてください');return}
   if(!en.cat){toast('カテゴリを選んでください');return}if(!isD(en.date)){toast('日付を確認してください');return}
   const old=en.id&&allTx().find(t=>t.id===en.id),id=en.id||uid(),v={t:en.t,amt:en.t==='save'&&en.neg?-a:a,cat:en.cat,date:en.date,memo:en.memo.trim(),at:old?old.at:Date.now(),ex:en.t==='out'&&en.ex,slip:old?.slip||'',s:false},ch=[];
   if(old&&txDoc(old.date)!==txDoc(v.date))ch.push([txDoc(old.date),id,null]);ch.push([txDoc(v.date),id,v]);
-  const n=en.t==='save'?S.goals[en.cat].name:cat(en.cat).name;if(commit(ch,`${n} ${yen(a)} を${old?'更新':'記録'}しました`))close()}
+  const n=en.t==='save'?S.goals[en.cat].name:cat(en.cat).name;if(commit(ch,`${n} ${yen(a)} を${old?'更新':'記録'}しました${(m=>!old&&en.t==='out'&&m.budget?`。あと${yen(m.left-(v.ex||v.date<range(nowPer())[0]||v.date>range(nowPer())[1]?0:a))}`:'')(M(nowPer()))}`))close()}
 
 /* ---------- 給与明細 (AIは使わない。読み取りは slip.js がこの端末の中だけで行う) ---------- */
 const SCAT={所得税:'tax',住民税:'tax',厚生年金保険料:'ins','厚生年金(賞与等)':'ins',健康保険料:'ins','健康保険(賞与等)':'ins','子ども・子育て支援金':'ins','子ども・子育て(賞与等)':'ins',介護保険料:'ins','介護保険(賞与等)':'ins',雇用保険料:'ins',福祉会会費:'union',労組関係:'union'};
@@ -630,6 +635,7 @@ dlg.addEventListener('close',()=>{if(!dlg.open)document.body.append(toastEl)});
 const go=v=>{view=v;if(location.hash.slice(1)!==v)location.hash=v;render(true)};
 const A={
  go,close,mon(n){per=+n?addM(per,+n):nowPer();render()},seg(s){seg=s;render()},filt(f){filt=f;render()},led(f){filt=f;word='';go('ledger')},
+ emore(){en.more=true;drawEntry()},
  entry(k,id){if(k==='edit'){const t=allTx().find(x=>x.id===id);if(t)entry({...t,amt:String(Math.abs(t.amt)),neg:t.amt<0})}else entry(k==='save'?{t:'save'}:{})},
  et(t){if(en.t!==t){en.t=t;en.cat='';drawEntry()}},ex(){en.ex=!en.ex;drawEntry()},neg(){en.neg=!en.neg;drawEntry()},
  key(k){const a=String(num(en.amt)||'');en.amt=k==='x'?a.slice(0,-1):(a+k).replace(/^0+/,'').slice(0,9);amtShow()},
@@ -638,7 +644,7 @@ const A={
  setup(){if(dlg.open)close();setupStart()},suback(){su.i--;suDraw()},suday(d){su.b[0].day=d;suDraw('su-b-0-day')},subud(v){su.b[0].budget=v;$('#su-b-0-budget').value=(+v).toLocaleString('ja-JP');$('#su-b-0-budget').scrollIntoView({block:'center'})},suskip(){suNext(true)},sulater(){if(commit([['config','main',{...cfg(),setup:true}]],'☰のメニューの「はじめの登録」から、いつでも登録できます',false)){su=null;close()}},
  suadd(k,v){su[k].push(k==='ac'?{kind:v,name:v==='cash'?'財布の現金':'',bal:''}:k==='fx'?{name:v||'',amt:'',day:'27'}:{name:'',target:'',monthly:'',acct:''});const i=su[k].length-1;suDraw(`su-${k}-${i}-${k==='fx'&&v?'amt':v==='cash'?'bal':'name'}`)},
  sudel(k,i){su[k].splice(+i,1);suDraw('su')},
- menu(){menuOpen()},ty(n){ty+=+n;render()},mclose(){},todo(id){todoOpen(id)},fy(n){fy+=+n;render()},
+ qset(){const v=cfg().quick===false;commit([['config','main',{...cfg(),quick:v}]],v?'次に開いたときから、すぐ記入画面が出ます':'次に開いたときから、ホームが出ます')},menu(){menuOpen()},ty(n){ty+=+n;render()},mclose(){},todo(id){todoOpen(id)},fy(n){fy+=+n;render()},
  ftog(id,k){const f=S.furu?.[id];if(f)commit([['furu',id,{...f,[k]:!f[k]}]])},
  tdone(id){const t=todos().find(x=>x.id===id);if(!t)return;const{id:_,...v}=t,ch=[];if(v.year){const n=+v.date.slice(0,4)+1;ch.push(...todoCh(id,{...v,date:inMonth(n+v.date.slice(4,7),+v.date.slice(8)),checks:v.checks.map(c=>({...c,d:false}))}),['todo','h'+uid(),{...v,year:false,done:today()}])}else ch.push(...todoCh(id,{...v,done:today()}));if(commit(ch,v.year?`${v.title}：済み。来年分を入れました`:`${v.title}：済み`)&&dlg.open){const h=toastEl;close();h.hidden=false}},
  tundo(id){const t=todos().find(x=>x.id===id);if(t){const{id:_,...v}=t;commit(todoCh(id,{...v,done:''}),'未完了に戻しました');close()}},
@@ -691,7 +697,11 @@ function suNext(skip){
     if(x.length&&!commit(x,null))return}
   if(su.i<SU.length-1){su.i++;suDraw()}else suEnd()}
 function suEnd(){if(!commit([['config','main',{...cfg(),setup:true}]],'登録しました。☰のメニューからいつでも変えられます',false))return;su=null;close();go(accts().length?'accts':'home');setTimeout(autoPay)}
-const maybeSetup=()=>{if(!suSeen&&mode!=='load'&&!cfg().setup&&!dlg.open&&!menu.open)setupStart()};
+/* 開いたらすぐ記入画面を出す。しばらく離れて戻ったときも同じ */
+let quickSeen=false,hidAt=0;
+const quickOpen=()=>{if(cfg().quick!==false&&cfg().setup&&mode!=='load'&&!dlg.open&&!menu.open){quickSeen=true;entry()}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hidAt=Date.now();else if(hidAt&&Date.now()-hidAt>18e4&&view==='home')setTimeout(quickOpen,60)});
+const maybeSetup=()=>{if(!suSeen&&mode!=='load'&&!cfg().setup&&!dlg.open&&!menu.open)setupStart();if(!quickSeen&&view==='home')quickOpen();quickSeen=true};
 document.addEventListener('input',e=>{const d=e.target.dataset?.su;if(!d||!su)return;const[k,i,f]=d.split(':'),v=e.target.value;su[k][i][f]=['name','acct'].includes(f)?v:v.normalize('NFKC').replace(/\D/g,'').slice(0,9)});
 document.addEventListener('change',e=>{if(e.target.id==='su-age'&&su){su.b[0].age=e.target.value;$('#su-avg').innerHTML=avgHTML()}if(e.target.id==='su-main'&&su)su.ac.forEach((a,i)=>a.main=i===+e.target.value)});
 document.addEventListener('focusout',e=>{const t=e.target,d=t.dataset?.su;if(d&&su&&t.style.textAlign==='right'&&t.value){const[,,f]=d.split(':'),v=t.value.normalize('NFKC').replace(/\D/g,'').slice(0,9);t.value=['day','start'].includes(f)?v:v&&Number(v).toLocaleString('ja-JP')}});

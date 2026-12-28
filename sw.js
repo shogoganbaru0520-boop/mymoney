@@ -1,4 +1,4 @@
-const C='mymoney-2a72d534',F=["./", "icons.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
+const C='mymoney-c5567889',F=["./", "icons.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
 addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(f=>new Request(f,{cache:'reload'})))).then(()=>skipWaiting())));
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('mymoney-')&&x!==C).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
