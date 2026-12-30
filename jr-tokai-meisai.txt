@@ -1,0 +1,95 @@
+/* 給与明細の様式。単位は「ページ幅486」の座標。毎月同じ配置なので位置で読む */
+const SLIP=(()=>{
+const row=(y0,y1,n)=>i=>y0+(y1-y0)*i/n, a=row(400,761,33), b=row(301,433,12);
+const PAY=['基本給','調整手当','子ども手当','通勤手当','役付手当','技能手当','職務手当','別居手当','期末支給手当','出向作業手当'],PAY2=['特殊勤務手当','超過勤務手当','夜勤手当','祝日手当','準夜勤手当','日直・宿直手当','出向特別措置','住宅補給金','利子補給金','持株奨励金'];
+const D1=['厚生年金保険料','厚生年金(賞与等)','健康保険料','健康保険(賞与等)','子ども・子育て支援金','子ども・子育て(賞与等)','介護保険料','介護保険(賞与等)','所得税','住民税','雇用保険料','貸付金'],D2=['保険料','教育基本テキスト代','社宅使用料','寮使用料','福祉会会費','労組関係','財形貯蓄','持株会','つみたてNISA','提携預金'];
+const F=[];const pay=(n,i)=>{F.push({k:'p',n,x0:585,x1:637.5,y:a(i)});F.push({k:'r',n,x0:639,x1:691.5,y:a(i)})};
+PAY.forEach(pay);PAY2.forEach((n,i)=>pay(n,17+i));
+D1.forEach((n,i)=>F.push({k:'d',n,x0:769,x1:821.8,y:b(i)}));D2.forEach((n,i)=>F.push({k:'d',n,x0:878,x1:930.5,y:b(i)}));
+F.push({k:'T',n:'支給額計',x0:639,x1:691.5,y:761},{k:'T',n:'控除額計',x0:878,x1:930.5,y:432.8});
+F.push({k:'t',n:'支給額計',x0:580,x1:691,y:301.5},{k:'t',n:'控除額計',x0:580,x1:691,y:312.7},{k:'t',n:'旅費・給付額計',x0:580,x1:691,y:323.8},{k:'t',n:'差引支給額',x0:580,x1:691,y:334.8},{k:'x',n:'課税対象額',x0:580,x1:691,y:355.9},{k:'y',n:'年税額',x0:878,x1:930.5,y:628.8},{k:'z',n:'納税額',x0:878,x1:930.5,y:639.7},{k:'w',n:'当月額',x0:878,x1:930.5,y:650.6});
+/* 画像の中から「支給」の大きな枠を探し、位置と倍率を決める */
+function locate(g,W,H){
+  const T=150,dark=(x,y)=>g[y*W+x]<T,runs=[];
+  for(let x=1;x<W-1;x++){let s=-1,gap=0,best=null;
+    for(let y=0;y<=H;y++){const d=y<H&&dark(x,y);if(d){if(s<0)s=y;gap=0}else if(s>=0&&(++gap>2||y===H)){const e=y-gap+1,l=e-s;
+        if(l>H*.12&&(!best||l>best.l)){let w=0,n=0;for(let k=s;k<e;k+=3){n++;let L=0,R=0;for(let q=2;q<9;q++){if(x-q>=0&&g[k*W+x-q]>215)L=1;if(x+q<W&&g[k*W+x+q]>215)R=1}w+=L&&R}
+          if(w/n>.6)best={x,s,e,l}}s=-1;gap=0}}
+    if(best)runs.push(best)}
+  if(!runs.length)return null;
+  let out=null;
+  for(const A of runs)for(const B of runs){const w=B.x-A.x;if(w<120)continue;const sx=w/228,sy=(Math.max(A.e,B.e)-Math.min(A.s,B.s))/382;if(Math.abs(sx/sy-1)>.035||Math.abs(A.s-B.s)>3*sx+2||Math.abs(A.e-B.e)>3*sx+2)continue;
+    const s=sx,y0=Math.min(A.s,B.s)-383*sy,x0=A.x-464*sx;
+    /* 中の仕切り 584 と 638 にも縦線があるか */
+    const near=u=>runs.some(r=>Math.abs(r.x-(x0+u*sx))<=1.5*sx+1&&r.l>.8*A.l);const sc=near(584)+near(638)+near(476);if(sc>=2&&(!out||sc>out.sc))out={sx,sy,x0,y0,sc}}
+  return out}
+
+/* 数字の形。明細の字は幅が決まっているので、1文字ずつ見本と重ねて一番近いものを選ぶ (AIは使わない) */
+const PIT=4.1,GW=8,GH=11,FONT={"0":[-51,-52,-51,-50,-51,-51,-51,-47,-49,-47,-41,-35,-35,-39,-44,-46,-42,-32,-10,9,7,-5,-28,-42,-21,1,10,7,9,14,-2,-23,3,37,24,-9,-1,26,24,2,23,56,24,-24,-16,20,39,30,36,64,23,-31,-22,18,46,42,43,65,23,-29,-21,17,46,44,26,51,22,-22,-13,22,35,23,3,27,19,-3,3,24,19,-2,-27,-8,15,31,32,24,-4,-29],"1":[-31,-31,-31,-31,-31,-30,-30,-31,-32,-29,-23,-17,-16,-22,-28,-31,-29,-22,-3,16,17,-4,-25,-29,-26,-17,9,39,43,13,-17,-25,-24,-16,13,51,60,27,-12,-22,-27,-24,2,42,55,24,-14,-23,-29,-27,-3,36,52,21,-16,-22,-31,-28,-8,31,52,23,-16,-20,-29,-25,-4,35,54,25,-14,-23,-25,-18,11,53,70,41,-1,-19,-19,-8,31,77,94,67,21,-10],"2":[-44,-43,-42,-42,-42,-43,-43,-43,-40,-35,-29,-24,-22,-23,-31,-40,-32,-17,0,13,19,20,-4,-32,-4,25,19,-1,10,34,25,-3,9,42,22,-18,-1,41,43,14,-20,-4,-11,-26,0,42,34,0,-31,-28,-21,-12,8,27,10,-17,-32,-36,-20,6,14,5,-18,-32,-22,-13,-2,2,-8,-19,-21,-22,-3,24,37,33,21,15,8,-6,20,68,86,85,84,85,56,16],"3":[-49,-48,-46,-44,-44,-46,-47,-47,-45,-39,-32,-27,-26,-31,-38,-45,-33,-10,7,15,18,13,-10,-38,-17,18,28,11,19,43,26,-15,-8,29,29,-3,13,62,53,5,-36,-24,-14,-3,25,56,37,-7,-48,-44,-30,-6,25,51,33,-6,-47,-42,-30,-11,19,51,39,4,-18,5,2,-18,-4,40,51,29,-7,28,26,-3,2,37,45,22,-17,23,41,36,40,45,21,-18],"4":[-37,-37,-38,-38,-37,-36,-37,-36,-37,-37,-37,-35,-29,-24,-29,-34,-36,-38,-36,-29,-10,5,-9,-29,-32,-35,-24,-3,23,38,11,-22,-27,-30,-12,18,47,62,25,-18,-23,-21,-4,16,39,53,20,-20,-15,-5,1,6,28,47,18,-19,-6,12,7,-4,20,46,20,-15,-5,12,17,19,45,69,41,2,-14,-4,8,24,55,80,51,8,-32,-32,-16,12,51,79,49,4],"5":[-52,-53,-55,-55,-53,-52,-54,-53,-47,-43,-33,-25,-23,-25,-33,-39,-29,-6,38,69,68,57,29,1,-18,-7,20,36,28,17,-1,-10,-9,-14,-12,-16,-27,-38,-46,-33,-5,2,15,24,26,14,-21,-30,-9,-3,11,20,22,21,15,11,-17,-17,-12,-10,-15,3,59,73,13,12,2,-7,-17,-1,57,68,21,22,15,7,-3,6,41,45,0,10,26,34,33,29,10,0],"6":[-53,-51,-52,-52,-52,-54,-54,-52,-53,-50,-43,-37,-33,-32,-37,-46,-50,-39,-19,-2,9,16,2,-29,-32,-8,8,1,-4,6,2,-19,-13,25,35,7,-12,-3,0,-11,5,51,56,32,21,21,4,-11,17,65,60,23,10,21,22,10,25,71,56,2,-21,11,45,36,13,51,37,-13,-33,1,42,31,-7,21,21,-4,-16,8,33,17,-32,-15,11,23,23,25,16,-6],"7":[-38,-36,-36,-38,-38,-36,-36,-38,-28,-13,0,4,4,4,-4,-18,-7,34,71,85,85,79,58,18,-8,14,26,25,30,40,30,0,-13,-9,-13,-17,-4,13,4,-17,-24,-30,-27,-11,13,16,-7,-26,-27,-32,-19,8,25,10,-17,-28,-28,-27,-4,31,37,3,-26,-30,-29,-23,11,54,51,4,-29,-32,-31,-22,17,62,53,3,-29,-32,-31,-21,18,59,46,0,-25,-28],"8":[-54,-54,-55,-56,-56,-55,-55,-55,-51,-46,-39,-36,-35,-36,-42,-51,-47,-29,-5,9,9,5,-14,-39,-17,8,8,-12,-12,7,8,-7,1,35,27,-11,-15,10,20,12,-14,32,58,52,40,35,17,-6,-20,19,45,52,57,60,32,-7,-17,9,22,28,50,72,48,0,5,26,12,-17,-11,22,34,18,0,22,12,-15,-14,8,18,7,-21,3,17,17,17,19,2,-24],"9":[-51,-52,-52,-50,-49,-50,-51,-49,-48,-43,-38,-36,-35,-38,-45,-48,-37,-17,-1,2,0,-7,-25,-39,-5,16,8,-11,-6,7,1,-19,24,43,9,-30,-19,15,26,4,28,48,11,-30,-17,26,49,26,16,39,25,4,14,48,62,33,-3,19,36,41,51,70,67,29,-13,-14,-12,-12,11,44,42,9,-16,-12,-9,-12,4,25,14,-13,-13,21,39,35,25,12,-16,-36],",":[-14,-14,-14,-14,-13,-13,-14,-13,-13,-14,-13,-13,-13,-13,-14,-13,-7,-11,-12,-13,-13,-12,-12,-12,-3,-10,-11,-12,-13,-13,-12,-6,1,-10,-12,-12,-12,-14,-12,-1,8,-9,-13,-13,-13,-12,-8,5,8,-9,-13,-13,-13,-12,-7,6,7,-9,-13,-13,-13,-12,-8,4,13,0,-5,-9,-12,-14,-12,-2,39,66,59,25,1,-12,-12,-4,81,173,164,82,23,-6,-8,-2],"-":[-21,-23,-26,-23,-20,-19,-18,-20,-25,-25,-25,-23,-21,-21,-21,-20,-26,-23,-22,-24,-25,-22,-20,-21,-25,-24,-22,-24,-25,-22,-20,-22,-19,-15,-11,-10,-8,-9,-10,-15,2,16,28,35,41,32,22,8,15,35,55,67,77,67,56,36,17,40,63,79,92,83,72,51,-13,-4,4,9,14,12,9,17,-25,-23,-21,-22,-21,-18,-14,-4,-25,-24,-23,-24,-25,-21,-16,-18]};
+const norm=o=>{const m=o.reduce((a,b)=>a+b,0)/o.length;let s=0;o=o.map(v=>{v-=m;s+=v*v;return v});s=Math.sqrt(s)||1;return o.map(v=>v/s)};
+const prep=f=>{const o={};for(const k in f)if(/^[0-9,-]$/.test(k)&&Array.isArray(f[k])&&f[k].length===GW*GH)o[k]=norm(f[k].map(Number));return o};
+const sampler=(P)=>{const{g,W,H,t}=P;return(x,y)=>{const X=t.x0+x*t.sx-.5,Y=t.y0+y*t.sy-.5,a=Math.floor(X),b=Math.floor(Y),u=X-a,v=Y-b,G=(i,j)=>g[Math.min(H-1,Math.max(0,j))*W+Math.min(W-1,Math.max(0,i))];return 255-((G(a,b)*(1-u)+G(a+1,b)*u)*(1-v)+(G(a,b+1)*(1-u)+G(a+1,b+1)*u)*v)}};
+const patch=(px,xr,yc)=>{const o=[];for(let j=0;j<GH;j++)for(let i=0;i<GW;i++)o.push(px(xr-PIT+PIT*(i+.5)/GW,yc-3.6+7*(j+.5)/GH));return o};
+const ink=o=>{let m=0;for(let j=1;j<8;j++)for(let i=0;i<GW;i++)m=Math.max(m,o[j*GW+i]);return m};
+const dot=(a,b)=>{let s=0;for(let i=0;i<a.length;i++)s+=a[i]*b[i];return s};
+const SH=[];for(let dx=-1.8;dx<=1.01;dx+=.2)for(let dy=-1.4;dy<=1.21;dy+=.2)SH.push([dx,dy]);
+function cell(px,f,fonts){
+  let any=0;for(let x=f.x1-10;x<f.x1-1.5;x+=.7)for(let y=f.y-2.2;y<f.y+1.6;y+=.7)any=Math.max(any,px(x,y));if(any<78)return null;
+  let best=null;for(const[dx,dy]of SH){let sc=0,ch=[],neg=false;for(let k=0;k<12;k++){const xr=f.x1+dx-k*PIT;if(xr-PIT<f.x0)break;const raw=patch(px,xr,f.y+dy),p=norm(raw),sim=c=>Math.max(...fonts.map(F=>F[c]?dot(p,F[c]):-1));
+      const mi=ink(raw)<42?-1:sim('-');
+      if(k%4===3){const c=sim(',');if(mi>.68&&mi>c){neg=true;sc+=mi-.55;break}if(c<.62)break;sc+=c-.55;continue}
+      if(ink(raw)<62)break
+      const r=[..."0123456789"].map(d=>[d,sim(d)]).sort((a,b)=>b[1]-a[1]);if(mi>.68&&mi>r[0][1]){neg=true;sc+=mi-.55;break}if(r[0][1]<.5)break;ch.push(r.slice(0,4));sc+=r[0][1]-.55}
+    if(ch.length&&(!best||sc>best.sc))best={sc,ch,neg,dx,dy}}
+  if(!best)return null;const v=c=>(best.neg?-1:1)*+c.map(r=>r[0][0]).reverse().join('');
+  const alt=[];best.ch.forEach((r,k)=>r.slice(1).forEach(([d,s])=>{const D=(+d-+r[0][0])*10**k*(best.neg?-1:1);alt.push({v:v(best.ch)+D,cost:r[0][1]-s})}));alt.push({v:-v(best.ch),cost:.12});alt.sort((a,b)=>a.cost-b.cost);
+  return{v:v(best.ch),alt,q:best.sc/best.ch.length,dx:best.dx,dy:best.dy}}
+/* 合計欄と合うかを確かめ、合わなければ似た数字(1と7など)の読み替えで合うものを探す */
+const sums=o=>{const s=k=>o.filter(c=>c.k===k).reduce((a,c)=>a+c.v,0),t=n=>o.find(c=>c.k==='t'&&c.n===n)?.v||0;return{pay:s('p')+s('r'),ded:s('d'),P:t('支給額計'),D:t('控除額計'),R:t('旅費・給付額計'),N:t('差引支給額')}};
+const bad=o=>{const s=sums(o);return[s.pay-s.P,s.ded-s.D,s.P+s.R-s.D-s.N].filter(Boolean).length};
+function fix(o){
+  for(const n of['支給額計','控除額計']){const a=o.find(c=>c.k==='t'&&c.n===n),b=o.find(c=>c.k==='T'&&c.n===n);if(b&&!a)o.push({...b,k:'t'});else if(a&&b&&a.v!==b.v){const z=bad(o),w=a.v;a.v=b.v;if(bad(o)>=z)a.v=w}}
+  o=o.filter(c=>c.k!=='T');let b0=bad(o);
+  for(let r=0;b0&&r<4;r++){let best=null;const L=o.flatMap(c=>c.alt.slice(0,9).map(a=>({c,a})));
+    const tryIt=(m,cost)=>{const w=m.map(x=>x.c.v);m.forEach(x=>x.c.v=x.a.v);const z=bad(o);m.forEach((x,i)=>x.c.v=w[i]);if(z<b0&&(!best||z<best.z||(z===best.z&&cost<best.cost)))best={m,cost,z}};
+    L.forEach(x=>tryIt([x],x.a.cost));if(!best){const S=L.sort((a,b)=>a.a.cost-b.a.cost).slice(0,70);for(let i=0;i<S.length;i++)for(let j=0;j<i;j++)if(S[i].c!==S[j].c)tryIt([S[i],S[j]],S[i].a.cost+S[j].a.cost)}
+    if(!best||best.cost>.35)break;best.m.forEach(x=>{x.c.v=x.a.v;x.c.fixed=true});b0=best.z}
+  return o}
+/* 年月は見出しの「2026年 12月分」。枠から離れているので広めに探し、あり得る年と月だけで比べる。はっきりしないときは空にする */
+const head=(px,fonts)=>{const cel=(x,y)=>{const raw=patch(px,x,y),p=norm(raw);return{i:ink(raw),s:[..."0123456789"].map(d=>Math.max(...fonts.map(F=>F[d]?dot(p,F[d]):-1)))}},R=[];for(let q=-2.4;q<=2.41;q+=.3)R.push(q);let Y=null,M=null;
+  const top=(o,b)=>{const l=o.sort((a,b)=>b.s-a.s);return!b||l[0].s>b.s?{...l[0],gap:l[0].s-l[1].s}:b};
+  for(const dx of R)for(const dy of R){const y=138.3+dy,c=[3,2,1,0].map(k=>cel(883.4+dx-k*PIT,y));if(c.every(a=>a.i>50)){const o=[];for(let v=2020;v<2045;v++)o.push({v,dy,s:[...String(v)].reduce((a,d,k)=>a+c[k].s[+d],0)/4});Y=top(o,Y)}}
+  if(!Y||Y.s<.55)return'';
+  for(const dx of R)for(let q=-.6;q<=.61;q+=.2){const y=138.3+Y.dy+q,a=cel(910.6+dx-PIT,y),b=cel(910.6+dx,y),o=[];for(let v=1;v<13;v++)o.push({v,s:v>9?a.i>50&&b.i>50?(a.s[1]+b.s[v-10])/2:-1:Math.max(a.i<45?b.s[v]:-1,b.i<45?a.s[v]:-1)});M=top(o,M)}
+  return M&&M.s>.55&&Y.gap>.015&&M.gap>.03?`${Y.v}-${String(M.v).padStart(2,'0')}`:''};
+/* P: 同じ画像を大きさを変えて用意したもの。先頭から順に試し、合計が合ったものを採る */
+function parse(Ps,extra=[]){const fonts=[prep(FONT),...extra.map(prep)].filter(f=>Object.keys(f).length>9);let best=null;
+  for(const P of Ps){const px=sampler(P);let o=F.map(f=>{const c=cell(px,f,fonts);return c&&{k:f.k,n:f.n,f,...c}}).filter(Boolean);o=fix(o);const z=o.length?bad(o):9;if(!best||z<best.bad)best={o,bad:z,P};if(!z)break}
+  /* 同じ明細の中で読めた数字の形を手本に足して、年月を読む */
+  if(best){const f=[...fonts];if(!best.bad)try{f.push(prep(learn(best.P,best.o.filter(c=>c.f&&c.v).map(c=>({f:c.f,v:c.v})))))}catch{}for(const P of[best.P,...Ps.filter(p=>p!==best.P)]){best.ym=head(sampler(P),f);if(best.ym)break}}
+  return best}
+/* 直した値から字の形を覚える (数字の見本だけ。金額は残さない) */
+function learn(P,list){const px=sampler(P),base=prep(FONT),A={};for(const{f,v}of list){const s=v.toLocaleString('en-US').replace('−','-');let b=null;for(const[dx,dy]of SH){let sc=0;const ps=[...s].map((c,k)=>{const raw=patch(px,f.x1+dx-(s.length-1-k)*PIT,f.y+dy),p=norm(raw);sc+=dot(p,base[c]);return p});if(!b||sc>b.sc)b={sc,ps}}
+    if(b.sc/s.length<.45)continue;[...s].forEach((c,k)=>(A[c]??=[]).push(b.ps[k]))}
+  const o={};for(const c in base)o[c]=(A[c]?norm(A[c][0].map((_,i)=>A[c].reduce((a,p)=>a+p[i],0))):base[c]).map(v=>Math.round(v*300));return o}
+/* Webの明細画面をコピーした文字から読む */
+function text(s){const all={p:[...PAY,...PAY2],d:[...D1,...D2],t:['支給額計','控除額計','旅費・給付額計','差引支給額'],x:['課税対象額']},z=x=>x.normalize('NFKC').replace(/\s/g,''),L=s.split(/[\n\t]+/).map(z).filter(Boolean),o=[],seen={},look={年末調整年税額:{k:'y',n:'年税額'},年末調整納税額:{k:'z',n:'納税額'},年末調整当月額:{k:'w',n:'当月額'}};
+  for(const k in all)for(const n of all[k])look[z(n)]={k,n};let sec='';
+  L.forEach((l,i)=>{if(/^■?支給\/追戻入/.test(l))sec='r';else if(/^■?支給\/当月/.test(l))sec='p';else if(/項目$/.test(l))sec=l;const h=look[l],v=L[i+1];if(!h||!/^[-−]?[\d,]+$/.test(v||''))return;const k=h.k==='p'&&sec==='r'?'r':h.k,id=k+h.n;if(seen[id])return;if(k==='d'&&sec&&!/控除/.test(sec))return;seen[id]=1;const n=+v.replace('−','-').replace(/,/g,'');if(n)o.push({k,n:h.n,v:n,alt:[]})});
+  const j=L.join(' '),m=j.match(/(20\d\d)年(\d{1,2})月/);return o.length?{o,bad:bad(o),ym:m?`${m[1]}-${m[2].padStart(2,'0')}`:'',P:null}:null}
+/* 年末調整の年税額。年税額 − 納税額 = 当月額 が成り立つときだけ使う (読み違いは似た数字で直してみる) */
+const yearTax=o=>{const g=k=>o.find(c=>c.k===k),y=g('y'),z=g('z'),w=g('w'),d=o.find(c=>c.k==='d'&&c.n==='所得税');if(!y||!z)return 0;const W=[...(d?[d.v]:[]),...(w?[w.v,...w.alt.map(a=>a.v)]:[])],V=c=>[c.v,...c.alt.map(a=>a.v)];for(const m of W)for(const a of V(y))for(const b of V(z))if(a>0&&b>=0&&a-b===m&&(a===y.v||b===z.v))return a;return 0};
+return{V:2,yearTax,F,locate,parse,learn,text,sums,bad,PAY:[...PAY,...PAY2],DED:[...D1,...D2]}})();
+
+
+if(typeof window!=='undefined'){
+/* 画像を読み込み、枠を探し、読みやすい大きさにそろえる */
+SLIP.load=async file=>{
+  const im=await createImageBitmap(file),gray=(W,H,k,ox=0,oy=0)=>{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.fillRect(0,0,W,H);x.imageSmoothingQuality='high';x.drawImage(im,ox,oy,im.width*k,im.height*k);const D=x.getImageData(0,0,W,H).data,g=new Uint8Array(W*H);for(let i=0;i<g.length;i++)g[i]=(D[i*4]*3+D[i*4+1]*6+D[i*4+2])/10;return g};
+  let t=null,k=1,big=Math.max(im.width,im.height);for(const mx of[1600,1100,2400,800,3600]){k=Math.min(1,mx/big);const W=Math.round(im.width*k),H=Math.round(im.height*k);t=SLIP.locate(gray(W,H,k),W,H);if(t)break;if(mx>big&&mx!==1600&&mx!==1100)break}
+  if(!t)return{err:'frame'};const s=t.sx/k;if(s<.8)return{err:'small'};
+  const Ps=[];for(const z of s>1.35?[1.25,1,1.5,1.12]:[s]){const q=z/s,W=Math.round(im.width*q),H=Math.round(im.height*q),r=q/k;Ps.push({g:gray(W,H,q),W,H,t:{sx:t.sx*r,sy:t.sy*r,x0:t.x0*r,y0:t.y0*r}})}
+  const{t:u,W,H}=Ps[0],a=v=>u.y0+v*u.sy,b=v=>u.x0+v*u.sx;if(a(296)<0||a(768)>H||b(931)>W)return{err:'cut'};
+  return{Ps}};
+}
+if(typeof module!=='undefined')module.exports=SLIP;

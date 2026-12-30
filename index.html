@@ -120,7 +120,7 @@ form{display:grid;gap:14px}
 <input type="file" id="pic" accept="image/*" multiple hidden aria-label="給与明細の画像">
 <div id="toast" role="status" hidden></div>
 <script src="icons.js"></script>
-<script>/* 給与明細の読み取りは公開しない。端末に入れたファイルから読み込む */
+<script>/* 給与明細の読み取りは、使う人がダウンロードしたものを端末から読み込む */
 try{const c=localStorage.getItem('mymoney-slip');if(c){const s=document.createElement('script');s.textContent=c;document.head.append(s)}}catch{}</script>
 <script>
 {
@@ -855,7 +855,8 @@ const A={
  ftog(id,k){const f=S.furu?.[id];if(f)commit([['furu',id,{...f,[k]:!f[k]}]])},
  tdone(id){const t=todos().find(x=>x.id===id);if(!t)return;const{id:_,...v}=t,ch=[];if(v.year){const n=+v.date.slice(0,4)+1;ch.push(...todoCh(id,{...v,date:inMonth(n+v.date.slice(4,7),+v.date.slice(8)),checks:v.checks.map(c=>({...c,d:false}))}),['todo','h'+uid(),{...v,year:false,done:today()}])}else ch.push(...todoCh(id,{...v,done:today()}));if(commit(ch,v.year?`${v.title}：済み。来年分を入れました`:`${v.title}：済み`)&&dlg.open){const h=toastEl;close();h.hidden=false}},
  tundo(id){const t=todos().find(x=>x.id===id);if(t){const{id:_,...v}=t;commit(todoCh(id,{...v,done:''}),'未完了に戻しました');close()}},
- slip(){const oldF=typeof SLIP!=='undefined';if(oldF&&SLIP.V>=2)return slipStart();en=form=sl=null;open(sheetHead('給与明細の読み取り')+'<div style="display:grid;gap:14px"><p>'+(oldF?'月の読み取りを直した新しいファイルがあります。チャットで受け取った新しい mymoney-meisai.txt に入れ替えてください。':'読み取り用のファイル（mymoney-meisai.txt）を選んでください。最初の1回だけ必要です。')+'</p><p class="sub">ファイルはこのiPhoneの中だけに保存されます。</p><label class="f" for="slipf">ファイルを選ぶ<input type="file" id="slipf" accept=".txt,.js,text/plain"></label><p id="slipe" class="red" role="alert" hidden></p></div>')},pic(){$('#pic').click()},slipgo(){slipGo()},slipall(){slipAll()},
+ slip(){const oldF=typeof SLIP!=='undefined';if(oldF&&SLIP.V>=2)return slipStart();en=form=sl=null;open(sheetHead('給与明細の読み取り')+'<div style="display:grid;gap:14px"><p>'+(oldF?'月の読み取りを直した新しい版があります。もう一度ダウンロードしてください。':'使っている明細の種類をダウンロードしてください。最初の1回だけです。')+'</p><div class="box" style="margin:0"><b style="font-weight:600">JR東海用の明細</b><p class="sub" style="margin:4px 0 12px">諸給与振込通知書（給与・夏季手当・年末手当）</p><button class="btn w" data-a="slipdl">ダウンロード</button></div><p class="sub">明細の画像は、この端末の中だけで読み取ります。</p><details><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--blue)">受け取ったファイルから入れる</summary><label class="f" for="slipf">mymoney-meisai.txt を選ぶ<input type="file" id="slipf" accept=".txt,.js,text/plain"></label></details><p id="slipe" class="red" role="alert" hidden></p></div>')},
+ async slipdl(){const b=$('[data-a=slipdl]');if(b){b.disabled=true;b.textContent='ダウンロードしています…'}let m='';try{const r=await fetch('jr-tokai-meisai.txt');if(!r.ok)throw 0;m=slipPut(await r.text())}catch{m='ダウンロードできませんでした。電波のある所でもう一度押してください'}if(m&&$('#slipe')){$('#slipe').textContent=m;$('#slipe').hidden=false;if(b){b.disabled=false;b.textContent='ダウンロード'}}},pic(){$('#pic').click()},slipgo(){slipGo()},slipall(){slipAll()},
  pick(k=''){pk={q:'',k,n:8,done:[]};pkDraw()},pkm(){pk.n+=20;$('#pk-r').innerHTML=pkBody()},pkk(k){pk.k=k;pk.n=8;pk.q=$('#pk-q').value;pkDraw()},pks(i){const e=dir()[+i];if(!e)return;pkE={n:e.n,k:e.k,s:e.s};openForm(e.k==='card'?'card':'acct','pk');$('#f-bal')?.focus({preventScroll:true})},pkn(k){const n=pk.q.trim().slice(0,24);if(!n)return;pkE={n,k,s:null};openForm(k==='card'?'card':'acct','pk')},pkback(){pkDraw()},suname(i,j){const e=dir()[+j];if(!su?.ac[i]||!e)return;su.ac[i].name=e.n;$(`#su-ac-${i}-name`).value=e.n;$('#sug-'+i).innerHTML='';$('#sug-'+i).style.marginTop=0;$(`#su-ac-${i}-bal`).focus({preventScroll:true})},
  asadd(k){const l=asOf(k);if(!l.length)return close();const ap=Date.now(),n=asAmt(l);if(commit(l.map(({id,na,...x})=>[txDoc(x.date),id,{...x,ap}]),`${hid()?'':yen(n)+' を'}総資産に追加しました`)&&dlg.open){const h=toastEl;close();h.hidden=false}},asoff(k){const l=asOf(k);if(l.length&&commit(l.map(({id,ap,...x})=>[txDoc(x.date),id,{...x,na:true}]),'総資産から外しました')&&dlg.open){const h=toastEl;close();h.hidden=false}},asout(){const l=allTx().filter(x=>isSlip(x)&&!x.na&&!x.ap);commit(l.map(({id,...x})=>[txDoc(x.date),id,{...x,na:true}]),'総資産から外しました')},
  form(k,...a){openForm(k,a.join(':')||undefined)},fdel(){const d=form.s.del;close();d()},
@@ -960,13 +961,13 @@ navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker'in navigator){const n=navigator.serviceWorker,had=!!n.controller;n.register('sw.js').catch(()=>{});let re=false;n.addEventListener('controllerchange',()=>{if(had&&!re&&!dlg.open){re=true;location.reload()}})}
 setTimeout(()=>{try{if(demo||dlg.open)return;const k='mymoney-bk',b=localStorage.getItem(k);if(!b)localStorage.setItem(k,today());else if(diffD(b,today())>=30)toast('1か月バックアップしていません。☰の「バックアップ」から保存してください')}catch{}},2500);
 
-document.addEventListener('change',async e=>{if(e.target.id!=='slipf'||!e.target.files[0])return;const t=await e.target.files[0].text(),x=$('#slipe'),bad=m=>{x.textContent=m;x.hidden=false};
-  if(!/^\/\* 給与明細の様式/.test(t)||!t.includes('const SLIP='))return bad('このファイルは使えません。mymoney-meisai.txt を選んでください');
-  if(!t.includes('{V:2,'))return bad('前のファイルです。新しく受け取った mymoney-meisai.txt を選んでください');
-  try{localStorage.setItem('mymoney-slip',t)}catch{return bad('保存できませんでした')}if(typeof SLIP!=='undefined'){sessionStorage.mmslip=1;location.reload();return}const s=document.createElement('script');s.textContent=t;document.head.append(s);if(typeof SLIP==='undefined')return bad('読み込めませんでした');slipStart();toast('読み取りを使えるようにしました')});
-
+/* 読み取りを端末に保存して使えるようにする。だめなときは理由を返す */
+function slipPut(t){if(!/^\/\* 給与明細の様式/.test(t)||!t.includes('const SLIP='))return'このファイルは使えません。mymoney-meisai.txt を選んでください';if(!t.includes('{V:2,'))return'前のファイルです。上のボタンからダウンロードしてください';
+  try{localStorage.setItem('mymoney-slip',t)}catch{return'保存できませんでした'}if(typeof SLIP!=='undefined'){sessionStorage.mmslip=1;location.reload();return''}
+  const s=document.createElement('script');s.textContent=t;document.head.append(s);if(typeof SLIP==='undefined')return'読み込めませんでした';slipStart();toast('JR東海用の明細を使えるようにしました');return''}
+document.addEventListener('change',async e=>{if(e.target.id!=='slipf'||!e.target.files[0])return;const m=slipPut(await e.target.files[0].text());if(m){$('#slipe').textContent=m;$('#slipe').hidden=false}});
 /* 入れ替えた後の開き直し */
-if(sessionStorage.mmslip)addEventListener('load',()=>setTimeout(()=>{sessionStorage.removeItem('mmslip');slipStart();toast('新しい読み取りに入れ替えました')},500));
+if(sessionStorage.mmslip)addEventListener('load',()=>setTimeout(()=>{sessionStorage.removeItem('mmslip');slipStart();toast('JR東海用の明細を新しくしました')},500));
 
 /* ---------- 起動 ---------- */
 function start(d){
