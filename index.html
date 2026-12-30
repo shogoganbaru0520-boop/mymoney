@@ -188,9 +188,9 @@ const AGE=[['19','19歳以下',1215000,0],['20','20〜24歳',2802000,0],['25','2
 const AK={bank:['銀行口座','book','cash'],save:['貯金用の口座','pig','save'],sec:['証券口座・投資','sprout','inv'],cash:['財布・現金','wallet','cash'],emoney:['電子マネー（PayPayなど）','phone','cash'],loan:['借入・ローン','yen','loan'],other:['その他の資産','dots','save']};
 /* ホームのウィジェット。増やすときは WID に1行、home() の w に表示を1つ足す */
 const WID={left:['あと使えるお金','残額・予算・1日あたり'],flow:['収入と支出','今月の合計'],wallet:['財布・電子マネー','いまの中身とチャージ'],bill:['カードの引き落とし予定','何日に、どの口座から、いくら'],save:['総資産・貯金','口座の合計と目標までの残り'],treat:['奢り・お返し','相手ごとの残額'],plan:['今後の予定','給料日・支払い'],recent:['最近の記録','直近の5件'],cats:['カテゴリ別の支出','円グラフ'],fore:['目標の達成予定','いまの積立額で届く月']};
-const WDEF=['left','flow','bill','wallet','save','treat','plan'];
-/* 前から並びを決めていた人にも、財布を1度だけ足す (hv=2 で完了) */
-const homeW=()=>{const c=cfg(),h=c.home;if(!h)return WDEF;if(c.hv>=2)return h;const i=Math.max(h.indexOf('left'),h.indexOf('flow'))+1;return[...h.slice(0,i),...['bill','wallet'].filter(k=>!h.includes(k)),...h.slice(i)]};
+const WDEF=['left','flow','bill','wallet','save','plan'];
+/* 前から並びを決めていた人にも、財布を1度だけ足す (hv=2)。奢り・お返しは1度だけ外す (hv=3)。編集から戻せる */
+const homeW=()=>{const c=cfg(),h=c.hv>=3?c.home:c.home?.filter(k=>k!=='treat');if(!h)return WDEF;if(c.hv>=2)return h;const i=Math.max(h.indexOf('left'),h.indexOf('flow'))+1;return[...h.slice(0,i),...['bill','wallet'].filter(k=>!h.includes(k)),...h.slice(i)]};
 const cfg=()=>S.config?.main||{start:1,budget:0,budgets:{},rate:50,base:0,baseDate:'',baseAt:0};
 const L=(doc)=>Object.entries(S[doc]||{}).map(([id,v])=>({id,...v}));
 const cats=io=>L('cats').filter(c=>!io||c.io===io).sort((a,b)=>a.o-b.o);
@@ -844,7 +844,7 @@ const A={
  async save(k){try{await dl.save({filename:`mymoney-${today()}.${k}`,data:dump(k)});if(k==='json')try{localStorage.setItem('mymoney-bk',today())}catch{};toast('保存しました')}catch{toast('保存は行われませんでした')}},
  async copy(k){try{await navigator.clipboard.writeText(dump(k));toast('コピーしました。メモ帳などに貼り付けて保管してください')}catch{toast('コピーできませんでした')}}
 };
-const setHome=(h,f)=>{const y=dlg.scrollTop;if(!commit([['config','main',{...cfg(),home:h,hv:2}]]))return;openForm('widgets');dlg.scrollTop=y;const e=f&&$(`[data-a="${f}"]`,dlg);if(e&&!e.disabled)e.focus({preventScroll:true})};
+const setHome=(h,f)=>{const y=dlg.scrollTop;if(!commit([['config','main',{...cfg(),home:h,hv:3}]]))return;openForm('widgets');dlg.scrollTop=y;const e=f&&$(`[data-a="${f}"]`,dlg);if(e&&!e.disabled)e.focus({preventScroll:true})};
 /* ---------- はじめの登録 ----------
    最初の1回だけ自動で出る (config の setup)。ステップを足すときは SU に1つ足す */
 let su=null,suSeen=false;
