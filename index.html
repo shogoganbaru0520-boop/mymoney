@@ -76,7 +76,7 @@ dl{margin:0;display:grid;gap:7px}dl>div{display:flex;justify-content:space-betwe
 .cond{font-size:13px;color:var(--sub);border-top:1px solid var(--line);margin-top:14px;padding-top:10px}
 label.f{display:grid;gap:5px;font-size:14px;font-weight:600}
 input:not([type=range],[type=checkbox],[type=file]),select,textarea{width:100%;min-height:48px;border:1px solid var(--line);border-radius:10px;background:var(--up);padding:10px 13px;font-size:16px;font-weight:400}
-textarea{min-height:90px}input[type=range]{width:100%;height:36px;accent-color:var(--blue);margin:0}
+#toast.up{bottom:auto;top:calc(14px + env(safe-area-inset-top,0px))}textarea{min-height:90px}input[type=range]{width:100%;height:36px;accent-color:var(--blue);margin:0}
 input[type=checkbox]{width:24px;height:24px;accent-color:var(--blue);flex:none}
 .bars{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;align-items:end;height:150px;margin-top:14px}
 .bars>div{display:grid;grid-template-rows:1fr auto;height:100%;text-align:center;font-size:13px;gap:5px}.bars .b{display:flex;align-items:end;justify-content:center;gap:3px}.bars .b i{width:44%;max-width:20px;border-radius:1px 1px 0 0;min-height:1px}
@@ -162,12 +162,12 @@ function san(n){n=n.trim().replace(/[\s　]+(?=(さん|さま|様|くん|君|ち
 function clean(doc,it,id){
   if(!it||typeof it!=='object')return null;
   const s=bool(it.s);
-  if(/^tx-/.test(doc))return isD(it.date)?{t:['out','in','save','move'].includes(it.t)?it.t:'out',pay:str(it.pay,24),to:str(it.to,24),amt:num(it.amt),cat:str(it.cat),date:it.date,memo:str(it.memo,100),at:Number(it.at)||0,ex:bool(it.ex),slip:str(it.slip,24),s}:null;
+  if(/^tx-/.test(doc))return isD(it.date)?{t:['out','in','save','move'].includes(it.t)?it.t:'out',pay:str(it.pay,24),to:str(it.to,24),amt:num(it.amt),cat:str(it.cat),date:it.date,memo:str(it.memo,100),at:Number(it.at)||0,ex:bool(it.ex),slip:str(it.slip,24),...(it.na?{na:true}:num(it.ap)?{ap:num(it.ap)}:{}),s}:null;
   if(doc==='cats')return{name:str(it.name,20),io:it.io==='in'?'in':'out',fix:bool(it.fix),icon:ICONFIX[id]?.[it.icon]||(ICONS[it.icon]?it.icon:'dots'),o:Number(it.o)||0};
   if(doc==='ins')return{name:str(it.name,30),amt:num(it.amt),day:Math.min(31,Math.max(1,num(it.day)||28)),kind:['life','med','pen','none'].includes(it.kind)?it.kind:'life',memo:str(it.memo,60),plan:bool(it.plan)};
   if(doc==='accts')return isD(it.date)?{name:str(it.name,30),kind:AK[it.kind]?it.kind:'other',bal:num(it.bal),date:it.date,at:Number(it.at)||0,main:bool(it.main),src:str(it.src,24),memo:str(it.memo,60),o:Number(it.o)||0}:null;
   if(doc==='cards')return{name:str(it.name,30),acct:str(it.acct,24),close:Math.min(31,Math.max(1,num(it.close)||31)),day:Math.min(31,Math.max(1,num(it.day)||27)),lag:Math.min(2,Math.max(0,num(it.lag))),o:Number(it.o)||0};
-  if(doc==='slips')return isD(it.date)?{date:it.date,gross:num(it.gross),tax:num(it.tax),si:num(it.si),it:num(it.it),rt:num(it.rt),yt:Math.max(0,num(it.yt)),b:bool(it.b)}:null;
+  if(doc==='slips')return isD(it.date)?{date:it.date,gross:num(it.gross),tax:num(it.tax),si:num(it.si),it:num(it.it),rt:num(it.rt),yt:Math.max(0,num(it.yt)),b:bool(it.b),dc:bool(it.dc)}:null;
   if(doc==='todo')return isD(it.date)?{title:str(it.title,40),date:it.date,year:bool(it.year),note:str(it.note,300),url:/^https:\/\//.test(it.url)?str(it.url,200):'',lk:str(it.lk,30),checks:(Array.isArray(it.checks)?it.checks:[]).slice(0,20).map(c=>({t:str(c?.t,60),d:bool(c?.d)})).filter(c=>c.t),done:isD(it.done)?it.done:'',k:str(it.k,10)}:null;
   if(doc==='furu')return isD(it.date)?{date:it.date,city:str(it.city,30),amt:num(it.amt),memo:str(it.memo,60),cert:bool(it.cert),one:bool(it.one)}:null;
   if(doc==='glyph'){const o={};for(const k in it)if(/^[0-9,-]$/.test(k)&&Array.isArray(it[k])&&it[k].length===88)o[k]=it[k].map(num);return Object.keys(o).length>9?o:null}
@@ -255,7 +255,10 @@ function M(k){
     save:sum(x.filter(t=>t.t==='save'&&S.goals?.[t.cat]?.kind!=='invest'),t=>t.amt),inv:sum(x.filter(t=>t.t==='save'&&S.goals?.[t.cat]?.kind==='invest'),t=>t.amt),
     plan:sum(plansIn(k).filter(p=>p.bud&&p.kind!=='salary'),p=>p.amt)};
   o.used=o.out-o.ex;o.left=budget-o.used-o.plan;return o}
-const paid=(id,to)=>sum(allTx().filter(t=>t.t==='save'&&t.cat===id&&(!to||t.date<=to)),t=>t.amt);
+/* 総資産に入れない記録。収入は「総資産に追加」を押すまで na がつく。skipOld は、前の版で自動で入った明細の分を調べるとき */
+let skipOld=false;
+const isSlip=x=>/-[pb]$/.test(x.slip||''),off=x=>x.na||(skipOld&&isSlip(x)&&!x.ap);
+const paid=(id,to)=>sum(allTx().filter(t=>!off(t)&&t.t==='save'&&t.cat===id&&(!to||t.date<=to)),t=>t.amt);
 /* 口座の残高: 登録した日の額から動かす。
    支出は払った口座から、収入は入金先へ、貯金は出した口座から目的の口座へ動く (決めていなければ普段使う口座)。
    カード払いは、使った日ではなく引き落とし日に、引き落とし口座から減る。チャージや引き出しは口座間の移動 */
@@ -267,8 +270,8 @@ function debit(c,d){let k=d.slice(0,7);if(d>inMonth(k,c.close))k=addM(k,1);retur
 /* 支払い方法のid → 実際にお金が減る口座と日 */
 function from(pay,d){const c=S.cards?.[pay];if(c)return{a:S.accts?.[c.acct]?c.acct:mainA()?.id,d:debit(c,d)};return{a:S.accts?.[pay]?pay:mainA()?.id,d}}
 function acctNow(a){
-  if(a.kind==='loan')return-a.bal;const t=today(),hit=(d,at)=>d<=t&&(d>a.date||(d===a.date&&at>a.at));let n=a.bal;
-  for(const x of allTx()){const f=from(x.pay,x.date);
+  if(a.kind==='loan')return-a.bal;const t=today(),hit0=(d,at)=>d<=t&&(d>a.date||(d===a.date&&at>a.at));let n=a.bal;
+  for(const x of allTx()){if(off(x))continue;const f=from(x.pay,x.date),hit=(d,at)=>x.ap?x.ap>a.at:hit0(d,at);
     if(x.t==='in'){if(f.a===a.id&&hit(x.date,x.at))n+=x.amt;continue}
     if(f.a===a.id&&hit(f.d,x.at))n-=x.amt;
     if(x.t==='move'&&x.to===a.id&&hit(x.date,x.at))n+=x.amt;
@@ -293,7 +296,7 @@ function lastPay(t){const l=pays(t);if(!l.length)return'';if(t!=='out')return ma
 const payOpts=t=>[['','普段使う口座'+(mainA()?`（${mainA().name}）`:'')],...pays(t).filter(p=>!p.main).map(p=>[p.id,p.name])];
 const linked=g=>g.acct&&S.accts?.[g.acct]?{id:g.acct,...S.accts[g.acct]}:null;
 function assets(){const o={cash:0,save:0,inv:0,loan:0};for(const a of accts())o[AK[a.kind][2]]+=acctNow(a);for(const g of goals())if(!linked(g))o[g.kind==='invest'?'inv':'save']+=gBal(g);o.card=-owed();return{...o,all:o.cash+o.save+o.inv+o.loan+o.card}}
-const gBal=(g,to)=>{const a=linked(g);if(a){const n=acctNow(a);return to?n-sum(allTx().filter(t=>t.t==='save'&&t.cat===g.id&&t.date>to),t=>t.amt):n}return g.base+paid(g.id,to)+(g.kind==='invest'&&!to?g.gain:0)};
+const gBal=(g,to)=>{const a=linked(g);if(a){const n=acctNow(a);return to?n-sum(allTx().filter(t=>!off(t)&&t.t==='save'&&t.cat===g.id&&t.date>to),t=>t.amt):n}return g.base+paid(g.id,to)+(g.kind==='invest'&&!to?g.gain:0)};
 const mainGoal=()=>{const g=goals('save').filter(g=>g.target>0);return g.find(x=>x.main)||g[0]};
 const due=t=>Math.round(t.amt*t.rate/100), back=t=>sum(t.reps,r=>r.amt), rest=t=>Math.max(0,due(t)-back(t));
 function people(){const m={};for(const t of L('treats')){const p=m[t.who]??={who:t.who,list:[]};p.list.push(t)}
@@ -406,7 +409,7 @@ home(){
   flow:()=>`<div class="two" style="margin:0 0 ${hw[hw.indexOf('flow')+1]==='left'?10:38}px;gap:10px"><button class="box" style="text-align:left;margin:0;padding:11px 15px 12px" data-a="led:in"><div class="sub">${name}の収入</div>${H(m.inn,'mid')}</button><button class="box" style="text-align:left;margin:0;padding:11px 15px 12px" data-a="led:out"><div class="sub">${name}の支出</div>${Y(m.out,'mid')}</button></div>`,
   bill:()=>{const h=billList();return h?`<section class="card"><div class="row sp"><h2>カードの引き落とし予定</h2><button class="link" data-a="go:pays">カードの設定</button></div>${h}</section>`:''},
   wallet:()=>{const l=accts().filter(a=>['cash','emoney'].includes(a.kind));return`<section class="card"><div class="row sp"><h2>財布・電子マネー</h2><button class="link" data-a="go:pays">支払い方法</button></div>${l.length?`<div class="list">${l.map(a=>wRow(a)).join('')}</div>`:''}${l.some(a=>a.kind==='cash')?'':'<button class="btn s w" style="margin-top:8px" data-a="form:acct:new-cash">財布の中身を記入する</button>'}</section>`},
-  save:()=>`<section class="card"><div class="row sp"><h2>${hasA?'総資産':'貯金・資産'}</h2><span class="row" style="gap:0"><button class="link" data-a="go:${hasA?'accts':'savings'}">明細</button></span></div>${hasA?H(as.all,'mid'):''}
+  save:()=>`<section class="card"><div class="row sp"><h2>${hasA?'総資産':'貯金・資産'}</h2><span class="row" style="gap:0"><button class="link" data-a="go:${hasA?'accts':'savings'}">明細</button></span></div>${hasA?H(as.all,'mid'):''}${(p=>p.length?`<button class="link" style="font-size:14px;text-align:left" data-a="go:accts">まだ入れていない収入 ${Ht(sum(p,x=>x.amt))}</button>`:'')(hasA?asPend().filter(p=>!asOld(p.date)):[])}
    <dl style="gap:10px;margin-top:4px">${lines.map(([a,b])=>`<div><dt>${a}</dt><dd class="n" style="font-size:17px">${Ht(b)}</dd></div>`).join('')}</dl>
    ${mg?`<div style="margin-top:20px"><div class="row sp" style="align-items:baseline"><span>${esc(mg.name)}の目標まで</span>${H(Math.max(0,mg.target-gBal(mg)),'mid')}</div><div class="bar" style="margin:7px 0 6px"><i style="width:${hid()?0:pct(gBal(mg),mg.target)}%"></i></div><div class="row sp sub"><span>${hid()?'••':Math.floor(pct(gBal(mg),mg.target))}%</span><span>目標 ${yen(mg.target)}</span></div></div>`:'<button class="btn s m" style="margin-top:14px" data-a="form:goal">目標を決める</button>'}</section>`,
   treat:()=>`<section style="margin-bottom:38px"><div class="row sp"><h2>奢り・お返し</h2><button class="link" style="color:var(--pur)" data-a="go:treats">すべて見る</button></div>
@@ -470,7 +473,7 @@ accts(){
   const g=goals().filter(g=>!linked(g)&&gBal(g));
   return`<div class="lead"><span class="sub">総資産${a.loan||a.card?'（借入やカードの未払いを引いた額）':''}</span><span class="v n ${a.all<0&&!hid()?'red':''}">${Ht(a.all)}</span><span class="sub">銀行・現金 ${Ht(a.cash)}・貯金 ${Ht(a.save)}・投資 ${Ht(a.inv)}</span></div>
   <section class="card"><div class="list">${l.map(x=>`<button class="item" data-a="form:acct:${esc(x.id)}"><span class="badge">${I(AK[x.kind][1])}</span><span class="grow"><span style="display:block">${esc(x.name)}</span><span class="sub">${AK[x.kind][0]}${x.main?'・普段使う口座':` ・${+x.date.slice(5,7)}/${+x.date.slice(8)}に更新`}${!x.main&&old(x.date)&&x.kind!=='cash'&&x.kind!=='emoney'?'<span class="red">（古い残高）</span>':''}</span>${bills(addD(today(),1)).filter(b=>b.aid===x.id).map(b=>`<span class="sub" style="display:block">${+b.date.slice(5,7)}/${+b.date.slice(8)}に${esc(b.name)}で ${yen(b.amt)} 引かれます</span>`).join('')}</span>${wH(x,acctNow(x))}</button>`).join('')}${g.map(x=>`<button class="item" data-a="form:goal:${esc(x.id)}"><span class="badge">${I(x.kind==='invest'?'sprout':'pig')}</span><span class="grow"><span style="display:block">${esc(x.name)}</span><span class="sub">貯金・投資の目的（口座と結びついていません）</span></span>${H(gBal(x))}</button>`).join('')}${a.card?`<button class="item" data-a="go:pays"><span class="badge">${I('env')}</span><span class="grow"><span style="display:block">カードの未払い</span><span class="sub">引き落とし日が来たら、口座から自動で減ります</span></span>${H(a.card)}</button>`:''}</div></section><button class="btn s w" style="margin-bottom:10px" data-a="go:pays">支払い方法（カード・PayPay・財布）</button>
-  ${l.filter(x=>x.kind!=='loan').length>1?'<button class="btn s w" data-a="form:move">口座の間でお金を移す</button>':''}<p class="sub" style="margin-top:14px">残高は、記入した支払い方法に合わせて増減します。支払い方法のない記録は「普段使う口座」から動きます。証券の評価額は、口座をタップして今の額に直してください。</p>`},
+  ${asCard()}${l.filter(x=>x.kind!=='loan').length>1?'<button class="btn s w" data-a="form:move">口座の間でお金を移す</button>':''}<p class="sub" style="margin-top:14px">支出は、記入した支払い方法に合わせて残高から減ります。収入は「総資産に追加」を押すと増えます。支払い方法のない記録は「普段使う口座」から動きます。証券の評価額は、口座をタップして今の額に直してください。</p>`},
 insure(){
   const l=L('ins').sort((a,b)=>a.day-b.day||a.name.localeCompare(b.name)),m=sum(l,i=>i.amt);
   $('#top').innerHTML=head('保険','自分で払っている保険料','<button class="btn s m" data-a="form:ins">追加</button>',1)+'<div class="gap"></div>';
@@ -602,7 +605,7 @@ function drawEntry(){
   ${!en.id&&en.t==='in'?'<button class="btn s w" data-a="slip">給与明細から記入</button>':''}
   <details id="e-det" ${open1?'open':''}><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--blue)"><span id="e-dl">${dlTxt()}</span></summary><div style="display:grid;gap:10px"><div class="two"><input id="e-date" type="date" aria-label="日付" value="${en.date}"><input id="e-memo" placeholder="メモ（任意）" aria-label="メモ" maxlength="100" value="${esc(en.memo)}"></div><div class="chips" id="memo-s" role="group" aria-label="前に書いたメモ"></div><p class="sub" id="e-due" aria-live="polite">${dueTxt()}</p>
   ${en.t!=='in'?`<div class="chips"><button data-a="${en.t==='out'?'ex':'neg'}" aria-pressed="${en.t==='out'?en.ex:en.neg}">${en.t==='out'?'予算に含めない':'引き出す'}</button></div>`:''}</div></details>
-  ${en.id?`<div class="two"><button class="btn r" data-a="edel">削除</button><button class="btn" data-a="esave">保存</button></div>`:''}</div>`);
+  ${(x=>x&&x.t!=='move'&&(x.t==='in'||isSlip(x))&&accts().length?`<button class="btn s w" data-a="${x.na?'asadd':'asoff'}:${esc(asKey(x))}">${isSlip(x)?'この明細を':'この収入を'}${x.na?'総資産に追加':'総資産から外す'}</button>`:'')(en.id&&allTx().find(t=>t.id===en.id))}${en.id?`<div class="two"><button class="btn r" data-a="edel">削除</button><button class="btn" data-a="esave">保存</button></div>`:''}</div>`);
   memoSug();$('#e-det').addEventListener('toggle',e=>{if(en)en.det=e.target.open});$('#amt').focus({preventScroll:true})}
 const dlTxt=()=>`日付・メモ${!isD(en.date)||en.date===today()?'':`（${+en.date.slice(5,7)}/${+en.date.slice(8)}）`}`;
 /* 日付のすぐ下にも引き落とし日を出す。今日以外の日付にしたときだけ */
@@ -612,15 +615,31 @@ const amtShow=()=>{$('#amt').value=yen(num(en.amt));$('#e-left').innerHTML=infoL
 function saveEntry(){
   const a=num(en.amt);if(a<=0){toast('先に金額を入れてください');return}
   if(!en.cat){toast('カテゴリを選んでください');return}if(!isD(en.date)){toast('日付を確認してください');return}
-  const old=en.id&&allTx().find(t=>t.id===en.id),id=en.id||uid(),v={t:en.t,amt:en.t==='save'&&en.neg?-a:a,cat:en.cat,date:en.date,memo:en.memo.trim(),at:old?old.at:Date.now(),ex:en.t==='out'&&en.ex,pay:pays(en.t).some(p=>p.id===en.pay)||old?.pay===en.pay?en.pay||'':'',slip:old?.slip||'',s:false},ch=[];
+  const old=en.id&&allTx().find(t=>t.id===en.id),id=en.id||uid(),v={t:en.t,amt:en.t==='save'&&en.neg?-a:a,cat:en.cat,date:en.date,memo:en.memo.trim(),at:old?old.at:Date.now(),ex:en.t==='out'&&en.ex,pay:pays(en.t).some(p=>p.id===en.pay)||old?.pay===en.pay?en.pay||'':'',slip:old?.slip||'',...(old?old.na?{na:true}:old.ap?{ap:old.ap}:{}:en.t==='in'?NA():{}),s:false},ch=[];
   if(old&&txDoc(old.date)!==txDoc(v.date))ch.push([txDoc(old.date),id,null]);ch.push([txDoc(v.date),id,v]);
-  const n=en.t==='save'?S.goals[en.cat].name:cat(en.cat).name;if(commit(ch,`${n} ${yen(a)} を${old?'更新':'記録'}しました${(m=>!old&&en.t==='out'&&m.budget?`。あと${yen(m.left-(v.ex||v.date<range(nowPer())[0]||v.date>range(nowPer())[1]?0:a))}`:'')(M(nowPer()))}`))close()}
+  const n=en.t==='save'?S.goals[en.cat].name:cat(en.cat).name;if(commit(ch,`${n} ${yen(a)} を${old?'更新':'記録'}しました${(m=>!old&&en.t==='out'&&m.budget?`。あと${yen(m.left-(v.ex||v.date<range(nowPer())[0]||v.date>range(nowPer())[1]?0:a))}`:'')(M(nowPer()))}`)){close();if(v.na&&!old)asAsk(id)}}
+
+/* ---------- 収入を総資産に追加する ----------
+   収入は家計簿に記入するだけで、口座の残高は動かさない。ボタンを押したときに足す。明細は1か月分をまとめて扱う */
+const NA=()=>accts().length?{na:true}:{};
+const asKey=x=>isSlip(x)?x.slip:x.id,asOf=k=>allTx().filter(x=>asKey(x)===k&&['in','out','save'].includes(x.t));
+const asAmt=l=>sum(l,x=>x.t==='in'?x.amt:x.t==='out'?-x.amt:0);
+const asName=l=>{const x=l[0];return isSlip(x)?`${ym(x.slip.slice(0,7))}の${x.slip.endsWith('b')?'手当':'給与'}`:x.memo||txName(x)};
+const asPend=()=>{const m={};for(const x of allTx())if(x.na)(m[asKey(x)]??=[]).push(x);return Object.entries(m).map(([k,l])=>({k,l,date:l[0].date,name:asName(l),amt:asAmt(l)})).sort((a,b)=>b.date.localeCompare(a.date))};
+/* 残高を入れた日より前の収入は、もう残高に入っているはず */
+const asOld=d=>{const m=mainA();return!!m&&d<=m.date};
+const asRow=p=>`<div class="item"><span class="grow"><span style="display:block">${esc(p.name)}</span><span class="sub">${p.date.slice(0,4)===today().slice(0,4)?'':p.date.slice(0,4)+'年'}${md(p.date)}</span></span>${H(p.amt)}<button class="btn s m" style="flex:none" data-a="asadd:${esc(p.k)}" aria-label="${esc(p.name)}を総資産に追加">追加</button></div>`;
+function asCard(){const l=asPend(),nw=l.filter(p=>!asOld(p.date)),od=l.filter(p=>asOld(p.date)),now=assets().all;skipOld=true;const d=now-assets().all;skipOld=false;
+  return(l.length?`<section class="card" style="margin-top:32px"><h2>総資産に入れていない収入</h2>${nw.length?`<div class="list">${nw.map(asRow).join('')}</div>`:''}${od.length?`<details ${nw.length?'':'style="margin-top:4px"'}><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--blue)">残高を入れた日より前の収入（${od.length}件）</summary><p class="sub">今の残高にもう入っているはずなので、ふつうは追加しなくて大丈夫です。</p><div class="list">${od.map(asRow).join('')}</div></details>`:''}</section>`:'')+(d?`<section class="box" style="margin-top:24px"><p>前に取り込んだ給与明細の分 <b class="n">${Ht(d)}</b> が、総資産に自動で入っています。</p><button class="btn s w" style="margin-top:10px" data-a="asout">総資産から外す</button></section>`:'')}
+/* 記入した直後に、総資産へ足すかを聞く */
+function asAsk(k){const l=asOf(k);if(!l.length||!l[0].na)return;en=form=sl=null;const o=asOld(l[0].date),h=toastEl.hidden,m=mainA(),ad=`<button class="btn w ${o?'s':''}" data-a="asadd:${esc(k)}">総資産に追加</button>`,no=`<button class="btn w ${o?'':'s'}" data-a="close">追加しない</button>`;
+  open(sheetHead('家計簿に記入しました')+`<div style="display:grid;gap:12px"><div><span>${esc(asName(l))}　${md(l[0].date)}</span><div class="n mid">${Ht(asAmt(l))}</div>${(v=>v>0?`<span class="sub">手取り ${Ht(asAmt(l)-v)}＋持株会や貯金 ${Ht(v)}</span>`:'')(sum(l.filter(x=>x.t==='save'),x=>x.amt))}</div><p class="sub">${o?`${esc(m.name)}の残高を入れた${md(m.date)}までの収入です。今の残高にもう入っているなら、追加しないでください。`:'まだ総資産には入っていません。口座に入っていたら追加してください。あとで「口座・資産」からも追加できます。'}</p>${o?no+ad:ad+no}</div>`);toastEl.hidden=h;toastEl.classList.add('up')}
 
 /* ---------- 給与明細 (AIは使わない。読み取りは slip.js がこの端末の中だけで行う) ---------- */
 const SCAT={所得税:'tax',住民税:'tax',厚生年金保険料:'ins','厚生年金(賞与等)':'ins',健康保険料:'ins','健康保険(賞与等)':'ins','子ども・子育て支援金':'ins','子ども・子育て(賞与等)':'ins',介護保険料:'ins','介護保険(賞与等)':'ins',雇用保険料:'ins',福祉会会費:'union',労組関係:'union'};
 const SNEW={tax:['税金','yen'],ins:['社会保険','shield'],union:['組合・会費','group']};
 const SGOAL={財形貯蓄:['zaikei','save'],持株会:['esop','invest'],つみたてNISA:['nisa','invest'],提携預金:['teikei','save']};
-const slipStart=(msg='')=>{en=form=null;queue=[];sl={step:'pick'};open(sheetHead('給与明細から記入')+`<div style="display:grid;gap:14px">${msg?`<p class="red" role="alert">${esc(msg)}</p>`:''}<p>明細PDFのスクショを貼り付けるか、画像を選んでください。1年分をまとめて選ぶこともできます。支給・控除・税金を家計簿に記入し、ふるさと納税の上限も計算します。</p><button class="btn w" data-a="pic">画像を選ぶ</button><label class="f" for="slip-t">または、ここに貼り付け（Ctrl+V）<textarea id="slip-t" placeholder="スクショの画像か、Web明細の画面をコピーした文字"></textarea></label><p class="sub">表の枠が全部入るように撮ってください。画像はこの端末の中だけで読み取り、送信も保存もしません。</p></div>`)};
+const slipStart=(msg='')=>{en=form=null;queue=[];sl={step:'pick'};open(sheetHead('給与明細から記入')+`<div style="display:grid;gap:14px">${msg?`<p class="red" role="alert">${esc(msg)}</p>`:''}<p>明細PDFのスクショを貼り付けるか、画像を選んでください。1年分をまとめて選ぶこともできます。支給・控除・税金を家計簿に記入し、ふるさと納税の上限も計算します。</p><button class="btn w" data-a="pic">画像を選ぶ</button><label class="f" for="slip-t">または、ここに貼り付け（Ctrl+V）<textarea id="slip-t" placeholder="スクショの画像か、Web明細の画面をコピーした文字"></textarea></label><p class="sub">右上の「○年○月分」から表の下まで、全部入るように撮ってください。画像はこの端末の中だけで読み取り、送信も保存もしません。</p></div>`)};
 async function slipPic(file){
   open(sheetHead('給与明細から記入')+'<p style="padding:20px 0">読み取っています…</p>');sl={step:'read'};await new Promise(r=>setTimeout(r,30));
   let v;try{v=await SLIP.load(file)}catch{v={err:'img'}}
@@ -628,15 +647,20 @@ async function slipPic(file){
   if(v.err)return slipStart({frame:'明細の表が見つかりませんでした。「支給」の大きな枠が、上から下まで全部入るように撮ってください。',small:'文字が小さすぎます。PDFを少し拡大して撮り直してください。',cut:'明細の一部が切れています。上の合計欄と右の控除欄まで入れてください。',img:'この画像は開けませんでした。スクショの画像を選んでください。'}[v.err]);
   const x=SLIP.parse(v.Ps,L('glyph').map(({id,...g})=>g));if(!x||!x.o.length)return slipStart('金額を読み取れませんでした。もう少し拡大して撮り直してください。');slipShow(x)}
 function slipText(t){const x=SLIP.text(t);if(!x)return slipStart('明細の項目が見つかりませんでした。明細画面で「すべての項目を表示する」を押してから、全体をコピーしてください。');slipShow(x)}
+/* 明細には支給日が印字されていない。給料日の登録か、前に取り込んだ明細の日を使い、なければ聞く */
+const payDay=()=>L('plans').find(p=>p.kind==='salary')?.day||(x=>x?+x.date.slice(8):0)(L('slips').filter(x=>!x.b&&x.dc).sort((a,b)=>b.date.localeCompare(a.date))[0]);
+/* 給料日が土日なら、前の平日にもらう */
+const payOn=(m,d)=>{const x=inMonth(m,d),w=pd(x).getDay();return w===6?addD(x,-1):w===0?addD(x,-2):x};
+function slipDate(o){const p=sl;sl=o;const d=slipKind()==='p'&&o.ym&&payDay();sl=p;return d?payOn(o.ym,d):''}
 function slipMake(x){
-  const ym=x.ym||today().slice(0,7),sal=L('plans').find(p=>p.kind==='salary'),row=c=>({k:c.k,n:c.n,v:c.v,was:c.v,f:c.f,fixed:c.fixed}),T=n=>x.o.find(c=>c.k==='t'&&c.n===n)?.v||0;
-  const o={step:'check',P:x.P,ym:x.ym,date:inMonth(ym,sal?.day||25),yt:SLIP.yearTax(x.o),rows:x.o.filter(c=>'prd'.includes(c.k)).map(row),tax:x.o.find(c=>c.k==='x')?.v||0,tot:{P:T('支給額計'),D:T('控除額計'),R:T('旅費・給付額計'),N:T('差引支給額')},tf:x.o.filter(c=>c.k==='t').map(row),swap:true};
+  const row=c=>({k:c.k,n:c.n,v:c.v,was:c.v,f:c.f,fixed:c.fixed}),T=n=>x.o.find(c=>c.k==='t'&&c.n===n)?.v||0;
+  const o={step:'check',P:x.P,ym:x.ym,date:'',yt:SLIP.yearTax(x.o),rows:x.o.filter(c=>'prd'.includes(c.k)).map(row),tax:x.o.find(c=>c.k==='x')?.v||0,tot:{P:T('支給額計'),D:T('控除額計'),R:T('旅費・給付額計'),N:T('差引支給額')},tf:x.o.filter(c=>c.k==='t').map(row),swap:true};
   /* 課税対象額は、支給額から通勤手当を引いた額と大きく違えば読み違いとみて計算値を使う */
-  const g=sum(o.rows.filter(r=>r.k==='p'||r.k==='r'),r=>r.v)-sum(o.rows.filter(r=>r.n==='通勤手当'),r=>r.v);if(!o.tax||Math.abs(o.tax-g)>Math.max(30000,g*.15))o.tax=Math.max(0,g);return o}
+  const g=sum(o.rows.filter(r=>r.k==='p'||r.k==='r'),r=>r.v)-sum(o.rows.filter(r=>r.n==='通勤手当'),r=>r.v);if(!o.tax||Math.abs(o.tax-g)>Math.max(30000,g*.15))o.tax=Math.max(0,g);o.date=slipDate(o);return o}
 function slipShow(x){sl=slipMake(x);slipDraw()}
 
 const slipSum=()=>{const f=k=>sum(sl.rows.filter(r=>k.includes(r.k)),r=>r.v);return{pay:f('pr'),ded:f('d')}};
-const slipKind=()=>sl.rows.some(r=>/^期末/.test(r.n)&&r.v)&&!sl.rows.some(r=>r.n==='基本給'&&r.v)?'b':'p';
+const slipKind=()=>sl.rows.some(r=>(/^期末/.test(r.n)||/賞与等/.test(r.n))&&r.v)&&!sl.rows.some(r=>r.n==='基本給'&&r.v)?'b':'p';
 const slipKey=()=>(sl.ym||sl.date.slice(0,7))+'-'+slipKind();
 const slipOld=()=>allTx().filter(t=>t.slip===slipKey());
 const slipDup=()=>slipKind()==='p'?allTx().filter(t=>t.t==='in'&&t.cat==='pay'&&!t.slip&&t.date.slice(0,7)===sl.date.slice(0,7)):[];
@@ -647,7 +671,7 @@ function slipDraw(){
   const part=(t,ks,all)=>{const have=sl.rows.filter(r=>ks.includes(r.k)).map(r=>r.n),rest=all.filter(n=>!have.includes(n));return`<div><h3>${t}</h3>${sl.rows.map((r,i)=>ks.includes(r.k)?inp(r,i,'s'):'').join('')}<select data-add="${ks[0]}" aria-label="${t}の項目を追加" style="margin-top:8px"><option value="">読み取れなかった項目を追加</option>${rest.map(n=>`<option>${esc(n)}</option>`).join('')}</select></div>`};
   const d=slipDup(),o=slipOld();
   open(sheetHead(sl.ym?`${ym(sl.ym)}の${slipKind()==='b'?'手当':'給与'}`:'給与明細の確認')+`<div style="display:grid;gap:18px"><div id="slip-s" role="status"></div>
-  <label class="f" for="slip-d">記入する日付（給料日）<input id="slip-d" type="date" value="${sl.date}"></label>${sl.ym?'':'<p class="sub">何月分か読めなかったので、日付を確認してください。</p>'}
+  <div style="display:grid;gap:12px"><label class="f" for="slip-m">何月分の明細<input id="slip-m" type="month" min="2020-01" value="${sl.ym||''}"></label>${sl.ym?'':'<p class="red" style="font-size:14px">何月分か読めませんでした。明細の右上を見て選んでください。</p>'}<label class="f" for="slip-d">給料をもらった日<input id="slip-d" type="date" value="${sl.date}"></label><p class="sub">${sl.date?'明細に日にちは載っていないので、登録してある給料日を入れています（土日なら前の平日）。違うときは直してください。':'明細に日にちが載っていません。もらった日を入れてください。'}</p></div>
   ${part('支給','pr',SLIP.PAY)}${part('控除','d',SLIP.DED)}
   <details><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer">明細の合計欄</summary>${[['P','支給額計'],['D','控除額計'],['R','旅費・給付額計'],['N','差引支給額']].map(([k,n])=>`<label class="row sp" style="min-height:52px;font-size:15px" for="t${k}"><span>${n}</span><input id="t${k}" data-s="t:${k}" autocomplete="off" style="width:130px;text-align:right;min-height:42px;flex:none" value="${sl.tot[k].toLocaleString('ja-JP')}"></label>`).join('')}<label class="row sp" style="min-height:52px;font-size:15px" for="tX"><span>課税対象額<span class="sub" style="display:block">税金の計算に使います</span></span><input id="tX" data-s="x:X" autocomplete="off" style="width:130px;text-align:right;min-height:42px;flex:none" value="${sl.tax.toLocaleString('ja-JP')}"></label></details>
   <div class="row sp" style="border-top:1px solid var(--ink);padding-top:10px;align-items:baseline"><span>手取り</span><span class="n mid" id="slip-n"></span></div>
@@ -655,10 +679,10 @@ function slipDraw(){
   ${d.length?`<label class="row" style="font-size:15px;min-height:44px" for="slip-w"><input type="checkbox" id="slip-w" ${sl.swap?'checked':''}>同じ月の給料 ${yen(sum(d,t=>t.amt))} を消して入れ替える（二重に数えないため）</label>`:''}
   <p class="sub">税金や保険料は「予算外」で記入するので、今月あと使えるお金は減りません。持株会・財形・NISAは、貯金・投資に入ります。</p><button class="btn w" id="slip-go" data-a="slipgo"></button></div>`);slipState()}
 const slipOk=()=>{const s=slipSum();return s.pay===sl.tot.P&&s.ded===sl.tot.D&&sl.tot.P+sl.tot.R-sl.tot.D===sl.tot.N&&sl.tot.P>0};
-function slipChanges(){const key=slipKey(),at=Date.now(),D=txDoc(sl.date),ch=[],mon=+key.slice(5,7)+'月分',b=slipKind()==='b';let n=0;
+function slipChanges(){const key=slipKey(),at=Date.now(),as=(o=>o?{ap:o.ap}:NA())([...slipOld(),...(sl.swap?slipDup():[])].find(t=>t.ap)),D=txDoc(sl.date),ch=[],mon=+key.slice(5,7)+'月分',b=slipKind()==='b';let n=0;
   for(const t of [...slipOld(),...(sl.swap?slipDup():[])])ch.push([txDoc(t.date),t.id,null]);
-  const add=(t,amt,c,memo)=>{if(amt)ch.push([D,uid()+n++,{t,amt,cat:c,date:sl.date,memo,at:at-n,ex:t==='out',slip:key,s:false}])};
-  const s=slipSum(),q=a=>sum(sl.rows.filter(r=>r.k==='d'&&a(r.n)),r=>r.v);ch.push(['slips',key,{date:sl.date,gross:s.pay,tax:sl.tax,si:q(n=>SCAT[n]==='ins'),it:q(n=>n==='所得税'),rt:q(n=>n==='住民税'),yt:sl.yt||0,b}]);
+  const add=(t,amt,c,memo)=>{if(amt)ch.push([D,uid()+n++,{t,amt,cat:c,date:sl.date,memo,at:at-n,ex:t==='out',slip:key,...as,s:false}])};
+  const s=slipSum(),q=a=>sum(sl.rows.filter(r=>r.k==='d'&&a(r.n)),r=>r.v);ch.push(['slips',key,{date:sl.date,gross:s.pay,tax:sl.tax,si:q(n=>SCAT[n]==='ins'),it:q(n=>n==='所得税'),rt:q(n=>n==='住民税'),yt:sl.yt||0,b,dc:true}]);
   add('in',s.pay,b?'bonus':'pay',`${mon} ${b?'手当':'給与'}の総支給額`);add('in',sl.tot.R,'inetc',`${mon} 旅費・給付`);
   for(const r of sl.rows)if(r.k==='d'&&r.v){const g=SGOAL[r.n];
     if(g){if(!S.goals?.[g[0]]&&!ch.some(c=>c[0]==='goals'&&c[1]===g[0]))ch.push(['goals',g[0],{name:r.n,kind:g[1],base:0,target:0,monthly:r.v,gain:0,main:false,o:at+n,s:false}]);add('save',r.v,g[0],`${mon} ${r.n}`);continue}
@@ -671,23 +695,24 @@ function slipChanges(){const key=slipKey(),at=Date.now(),D=txDoc(sl.date),ch=[],
   return{ch,mon,cnt:ch.filter(c=>/^tx-/.test(c[0])&&c[2]).length}}
 let queue=[];
 function slipGo(){
-  if(!isD(sl.date))return toast('日付を確認してください');const{ch,mon,cnt}=slipChanges();if(!cnt)return toast('記入する金額がありません');per=sl.date.slice(0,7);if(pd(sl.date).getDate()<cfg().start)per=addM(per,-1);
-  if(commit(ch,`${mon}の明細を ${cnt}件 記入しました`)){if(queue.length){sl=queue.shift();slipDraw()}else{close();go('ledger')}}}
+  if(!sl.ym)return toast('何月分の明細かを選んでください');if(!isD(sl.date))return toast('給料をもらった日を入れてください');const key=slipKey(),{ch,mon,cnt}=slipChanges();if(!cnt)return toast('記入する金額がありません');per=sl.date.slice(0,7);if(pd(sl.date).getDate()<cfg().start)per=addM(per,-1);
+  if(commit(ch,`${mon}の明細を ${cnt}件 記入しました`)){if(queue.length){sl=queue.shift();slipDraw()}else{close();go('ledger');asAsk(key)}}}
 /* 何枚も選んだとき: 合計が合った月はまとめて記入し、合わない月だけ1枚ずつ確認する */
 async function slipMany(files){
   open(sheetHead('給与明細をまとめて記入')+'<p id="mp" style="padding:20px 0">読み取っています…</p>');sl={step:'read'};const me=sl,ok={},ng=[],bad=[];let i=0;
   for(const f of files){if(sl!==me)return;$('#mp').textContent=`読み取っています… ${++i} / ${files.length}枚`;await new Promise(r=>setTimeout(r,20));
     let x=null;try{const v=await SLIP.load(f);if(!v.err)x=SLIP.parse(v.Ps,L('glyph').map(({id,...g})=>g))}catch{}if(sl!==me)return;if(!x||!x.o.length){bad.push(f.name||`${i}枚目`);continue}
-    const o=slipMake(x);sl=o;const good=slipOk()&&o.ym,k=slipKey();sl=me;if(!good)ng.push(o);else ok[k]=o}
-  sl={step:'many',ok:Object.values(ok).sort((a,b)=>a.date.localeCompare(b.date)),ng};
-  const line=o=>{const p=sl;sl=o;const t=`<div class="item"><span class="grow">${ym(o.ym)}の${slipKind()==='b'?'手当':'給与'}${slipOld().length?'<span class="sub" style="display:block">前の記入と入れ替え</span>':''}</span>${Y(o.tot.N)}</div>`;sl=p;return t};
-  open(sheetHead('給与明細をまとめて記入')+`<div style="display:grid;gap:16px">${sl.ok.length?`<div><h3>合計が一致した明細（手取り）</h3><div class="list">${sl.ok.map(line).join('')}</div></div>`:''}${ng.length?`<p class="red">${ng.length}枚は、合計が合わないか、何月分か読めませんでした。このあと1枚ずつ確認します。</p>`:''}${bad.length?`<p class="sub">明細として読めなかった画像：${bad.map(esc).join('、')}</p>`:''}${sl.ok.length||ng.length?`<p class="sub">日付は給料日（${L('plans').find(p=>p.kind==='salary')?.day||25}日）で記入します。</p><button class="btn w" data-a="slipall">${sl.ok.length?`${sl.ok.length}か月分をまとめて記入`:'1枚ずつ確認する'}</button>`:'<button class="btn w" data-a="slip">選び直す</button>'}</div>`)}
-function slipAll(){const m=sl,all=[];let n=0;queue=[...m.ng];for(const o of m.ok){sl=o;const r=slipChanges();all.push(...r.ch.map(c=>c[0]==='plans'?[c[0],c[1],c[2]]:c));n+=r.cnt}
+    const o=slipMake(x);sl=o;const good=slipOk()&&o.ym,k=slipKey();o.kd=slipKind();sl=me;if(!good)ng.push(o);else ok[k]=o}
+  sl={step:'many',ok:Object.values(ok).sort((a,b)=>(a.ym+a.kd).localeCompare(b.ym+b.kd)),ng};
+  const line=(o,i)=>{const p=sl;sl=o;const t=`<div class="item"><span class="grow">${ym(o.ym)}の${slipKind()==='b'?'手当':'給与'}${slipOld().length?'<span class="sub" style="display:block">前の記入と入れ替え</span>':''}<input type="date" id="mp-${i}" data-sd="${i}" aria-label="${ym(o.ym)}分をもらった日" value="${o.date}" style="margin-top:6px;min-height:44px;max-width:180px"></span>${Y(o.tot.N)}</div>`;sl=p;return t};
+  open(sheetHead('給与明細をまとめて記入')+`<div style="display:grid;gap:16px">${sl.ok.length?`<div>${sl.ok.some(o=>o.kd==='p')?`<label class="f" for="mp-day" style="margin-bottom:14px">毎月の給料日（まとめて入れる）<input id="mp-day" inputmode="numeric" maxlength="2" placeholder="例：25" value="${payDay()||''}"></label>`:''}<h3>合計が一致した明細（手取り）</h3><div class="list">${sl.ok.map(line).join('')}</div></div>`:''}${ng.length?`<p class="red">${ng.length}枚は、合計が合わないか、何月分か読めませんでした。このあと1枚ずつ確認します。</p>`:''}${bad.length?`<p class="sub">明細として読めなかった画像：${bad.map(esc).join('、')}</p>`:''}${sl.ok.length||ng.length?`${sl.ok.length?'<p class="sub">明細に日にちが載っていないので、もらった日を確かめてください。総資産には自動で入りません。あとで「口座・資産」から追加できます。</p>':''}<button class="btn w" data-a="slipall">${sl.ok.length?`${sl.ok.length}か月分をまとめて記入`:'1枚ずつ確認する'}</button>`:'<button class="btn w" data-a="slip">選び直す</button>'}</div>`)}
+function slipAll(){const m=sl,all=[],ng=m.ok.find(o=>!isD(o.date));if(ng)return toast(`${ym(ng.ym)}分をもらった日を入れてください`);let n=0;queue=[...m.ng];for(const o of m.ok){sl=o;const r=slipChanges();all.push(...r.ch.map(c=>c[0]==='plans'?[c[0],c[1],c[2]]:c));n+=r.cnt}
   if(all.length&&!commit(all,`${m.ok.length}か月分、${n}件を記入しました`))return;if(queue.length){sl=queue.shift();slipDraw()}else{close();go('tax')}}
 $('#pic').addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';queue=[];if(f.length>1)slipMany(f);else if(f[0])slipPic(f[0])});
 document.addEventListener('paste',e=>{if(mode==='load')return;const f=[...(e.clipboardData?.files||[])].find(f=>f.type.startsWith('image/')),t=e.clipboardData?.getData('text')||'';
   if(f&&sl?.step!=='check'){e.preventDefault();slipPic(f)}else if(sl?.step==='pick'&&t.trim()){e.preventDefault();slipText(t)}});
-document.addEventListener('input',e=>{const t=e.target;if(!sl)return;if(t.id==='slip-d'){sl.date=t.value;return}if(t.id==='slip-w'){sl.swap=t.checked;return}if(t.dataset.s){const[g,k]=t.dataset.s.split(':'),v=num(t.value.normalize('NFKC').replace(/[−ー―]/g,'-'));if(g==='s')sl.rows[k].v=v;else if(g==='x')sl.tax=v;else sl.tot[k]=v;slipState()}});
+document.addEventListener('input',e=>{const t=e.target;if(!sl)return;if(t.id==='slip-d'){sl.date=t.value;sl.dt=1;return}if(t.id==='mp-day'){const d=Math.min(31,num(t.value.normalize('NFKC').replace(/\D/g,'')));if(d)sl.ok.forEach((o,i)=>{if(o.kd==='p'&&!o.dt){o.date=payOn(o.ym,d);$('#mp-'+i).value=o.date}});return}if(t.dataset.sd){const o=sl.ok[t.dataset.sd];o.date=t.value;o.dt=1;return}if(t.id==='slip-w'){sl.swap=t.checked;return}if(t.dataset.s){const[g,k]=t.dataset.s.split(':'),v=num(t.value.normalize('NFKC').replace(/[−ー―]/g,'-'));if(g==='s')sl.rows[k].v=v;else if(g==='x')sl.tax=v;else sl.tot[k]=v;slipState()}});
+document.addEventListener('change',e=>{const t=e.target;if(sl&&t.id==='slip-m'){sl.ym=/^20\d\d-(0[1-9]|1[0-2])$/.test(t.value)?t.value:'';if(!sl.dt)sl.date=slipDate(sl);const y=dlg.scrollTop;slipDraw();dlg.scrollTop=y}});
 document.addEventListener('change',e=>{const t=e.target;if(sl&&t.dataset.add&&t.value){const k=t.dataset.add;const f=SLIP.F.find(f=>f.k===k&&f.n===t.value);sl.rows.push({k,n:t.value,v:0,was:0,f});const i=sl.rows.length-1,y=dlg.scrollTop;slipDraw();dlg.scrollTop=y;const x=$('#s'+i);x.focus();x.select()}});
 
 /* 汎用フォーム: FORMS に1つ足せば新しい入力画面が増える */
@@ -806,7 +831,7 @@ function memoSug(){const b=$('#memo-s');if(!b||!en)return;const q=nz(en.memo),o=
 
 /* ---------- 操作 ---------- */
 let tt;
-function toast(m,undo){const e=toastEl;e.textContent='';const s=document.createElement('span');s.textContent=m;s.style.padding='8px 10px 8px 0';e.append(s);if(undo){const b=document.createElement('button');b.textContent='取り消す';b.onclick=()=>{e.hidden=true;undo()};e.append(b)}
+function toast(m,undo){const e=toastEl;e.classList.remove('up');e.textContent='';const s=document.createElement('span');s.textContent=m;s.style.padding='8px 10px 8px 0';e.append(s);if(undo){const b=document.createElement('button');b.textContent='取り消す';b.onclick=()=>{e.hidden=true;undo()};e.append(b)}
   (dlg.open?dlg:document.body).append(e);e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,undo?7000:3500)}
 dlg.addEventListener('close',()=>{if(!dlg.open)document.body.append(toastEl)});
 const go=v=>{view=v;if(location.hash.slice(1)!==v)location.hash=v;render(true)};
@@ -830,12 +855,13 @@ const A={
  ftog(id,k){const f=S.furu?.[id];if(f)commit([['furu',id,{...f,[k]:!f[k]}]])},
  tdone(id){const t=todos().find(x=>x.id===id);if(!t)return;const{id:_,...v}=t,ch=[];if(v.year){const n=+v.date.slice(0,4)+1;ch.push(...todoCh(id,{...v,date:inMonth(n+v.date.slice(4,7),+v.date.slice(8)),checks:v.checks.map(c=>({...c,d:false}))}),['todo','h'+uid(),{...v,year:false,done:today()}])}else ch.push(...todoCh(id,{...v,done:today()}));if(commit(ch,v.year?`${v.title}：済み。来年分を入れました`:`${v.title}：済み`)&&dlg.open){const h=toastEl;close();h.hidden=false}},
  tundo(id){const t=todos().find(x=>x.id===id);if(t){const{id:_,...v}=t;commit(todoCh(id,{...v,done:''}),'未完了に戻しました');close()}},
- slip(){if(typeof SLIP!=='undefined')return slipStart();en=form=sl=null;open(sheetHead('給与明細の読み取り')+'<div style="display:grid;gap:14px"><p>読み取り用のファイル（mymoney-meisai.txt）を選んでください。最初の1回だけ必要です。</p><p class="sub">ファイルはこのiPhoneの中だけに保存されます。</p><label class="f" for="slipf">ファイルを選ぶ<input type="file" id="slipf" accept=".txt,.js,text/plain"></label><p id="slipe" class="red" role="alert" hidden></p></div>')},pic(){$('#pic').click()},slipgo(){slipGo()},slipall(){slipAll()},
+ slip(){const oldF=typeof SLIP!=='undefined';if(oldF&&SLIP.V>=2)return slipStart();en=form=sl=null;open(sheetHead('給与明細の読み取り')+'<div style="display:grid;gap:14px"><p>'+(oldF?'月の読み取りを直した新しいファイルがあります。チャットで受け取った新しい mymoney-meisai.txt に入れ替えてください。':'読み取り用のファイル（mymoney-meisai.txt）を選んでください。最初の1回だけ必要です。')+'</p><p class="sub">ファイルはこのiPhoneの中だけに保存されます。</p><label class="f" for="slipf">ファイルを選ぶ<input type="file" id="slipf" accept=".txt,.js,text/plain"></label><p id="slipe" class="red" role="alert" hidden></p></div>')},pic(){$('#pic').click()},slipgo(){slipGo()},slipall(){slipAll()},
  pick(k=''){pk={q:'',k,n:8,done:[]};pkDraw()},pkm(){pk.n+=20;$('#pk-r').innerHTML=pkBody()},pkk(k){pk.k=k;pk.n=8;pk.q=$('#pk-q').value;pkDraw()},pks(i){const e=dir()[+i];if(!e)return;pkE={n:e.n,k:e.k,s:e.s};openForm(e.k==='card'?'card':'acct','pk');$('#f-bal')?.focus({preventScroll:true})},pkn(k){const n=pk.q.trim().slice(0,24);if(!n)return;pkE={n,k,s:null};openForm(k==='card'?'card':'acct','pk')},pkback(){pkDraw()},suname(i,j){const e=dir()[+j];if(!su?.ac[i]||!e)return;su.ac[i].name=e.n;$(`#su-ac-${i}-name`).value=e.n;$('#sug-'+i).innerHTML='';$('#sug-'+i).style.marginTop=0;$(`#su-ac-${i}-bal`).focus({preventScroll:true})},
+ asadd(k){const l=asOf(k);if(!l.length)return close();const ap=Date.now(),n=asAmt(l);if(commit(l.map(({id,na,...x})=>[txDoc(x.date),id,{...x,ap}]),`${hid()?'':yen(n)+' を'}総資産に追加しました`)&&dlg.open){const h=toastEl;close();h.hidden=false}},asoff(k){const l=asOf(k);if(l.length&&commit(l.map(({id,ap,...x})=>[txDoc(x.date),id,{...x,na:true}]),'総資産から外しました')&&dlg.open){const h=toastEl;close();h.hidden=false}},asout(){const l=allTx().filter(x=>isSlip(x)&&!x.na&&!x.ap);commit(l.map(({id,...x})=>[txDoc(x.date),id,{...x,na:true}]),'総資産から外しました')},
  form(k,...a){openForm(k,a.join(':')||undefined)},fdel(){const d=form.s.del;close();d()},
  icon(x){$('#f-icon').value=x;$$('[data-a^="icon:"]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a==='icon:'+x))},
- done(id){const p=S.plans?.[id];if(!p)return;const d=p.date<today()?p.date:today(),ch=[];if(p.amt>0)ch.push([txDoc(d),uid(),{t:p.kind==='salary'?'in':'out',amt:p.amt,cat:p.cat,date:d,memo:p.title,at:Date.now(),ex:p.kind!=='salary'&&!p.bud,pay:p.pay||'',s:p.s}]);
-   ch.push(['plans',id,p.rep?{...p,date:inMonth(addM(p.date.slice(0,7),1),p.day)}:{...p,done:true}]);commit(ch,p.amt?`${p.title} ${yen(p.amt)} を家計簿に記録しました`:'済みにしました')},
+ done(id){const p=S.plans?.[id];if(!p)return;const d=p.date<today()?p.date:today(),ch=[];const nid=uid();if(p.amt>0)ch.push([txDoc(d),nid,{...(p.kind==='salary'?NA():{}),t:p.kind==='salary'?'in':'out',amt:p.amt,cat:p.cat,date:d,memo:p.title,at:Date.now(),ex:p.kind!=='salary'&&!p.bud,pay:p.pay||'',s:p.s}]);
+   ch.push(['plans',id,p.rep?{...p,date:inMonth(addM(p.date.slice(0,7),1),p.day)}:{...p,done:true}]);if(commit(ch,p.amt?`${p.title} ${yen(p.amt)} を家計簿に記録しました`:'済みにしました')&&p.amt>0&&p.kind==='salary')asAsk(nid)},
  wmove(k,d){const h=[...(homeW())],i=h.indexOf(k),j=i+ +d;if(i<0||j<0||j>=h.length)return;[h[i],h[j]]=[h[j],h[i]];setHome(h,`wmove:${k}:${d}`)},wdel(k){setHome((homeW()).filter(x=>x!==k))},wadd(k){setHome([...(homeW()),k])},wreset(){setHome([...WDEF])},
  look(){seg='next';go('analysis')},
  sgoal(i){sim.goal=i;sim.m=null;render()},setm(){const{id,...g}=simGoal();commit([['goals',id,{...g,monthly:sim.m??g.monthly}]],'毎月の積立額を変更しました')},
@@ -936,7 +962,11 @@ setTimeout(()=>{try{if(demo||dlg.open)return;const k='mymoney-bk',b=localStorage
 
 document.addEventListener('change',async e=>{if(e.target.id!=='slipf'||!e.target.files[0])return;const t=await e.target.files[0].text(),x=$('#slipe'),bad=m=>{x.textContent=m;x.hidden=false};
   if(!/^\/\* 給与明細の様式/.test(t)||!t.includes('const SLIP='))return bad('このファイルは使えません。mymoney-meisai.txt を選んでください');
-  try{localStorage.setItem('mymoney-slip',t)}catch{return bad('保存できませんでした')}const s=document.createElement('script');s.textContent=t;document.head.append(s);if(typeof SLIP==='undefined')return bad('読み込めませんでした');slipStart();toast('読み取りを使えるようにしました')});
+  if(!t.includes('{V:2,'))return bad('前のファイルです。新しく受け取った mymoney-meisai.txt を選んでください');
+  try{localStorage.setItem('mymoney-slip',t)}catch{return bad('保存できませんでした')}if(typeof SLIP!=='undefined'){sessionStorage.mmslip=1;location.reload();return}const s=document.createElement('script');s.textContent=t;document.head.append(s);if(typeof SLIP==='undefined')return bad('読み込めませんでした');slipStart();toast('読み取りを使えるようにしました')});
+
+/* 入れ替えた後の開き直し */
+if(sessionStorage.mmslip)addEventListener('load',()=>setTimeout(()=>{sessionStorage.removeItem('mmslip');slipStart();toast('新しい読み取りに入れ替えました')},500));
 
 /* ---------- 起動 ---------- */
 function start(d){
