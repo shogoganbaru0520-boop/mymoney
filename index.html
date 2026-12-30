@@ -585,7 +585,7 @@ const often=l=>{const f=addD(today(),-90),n={};allTx().forEach(t=>{if(t.date>=f&
 function payRow(){const l=pays(en.t);if(!l.length)return en.t==='out'?'<button class="btn s m" data-a="go:pays">支払い方法（カード・PayPay・財布）を登録</button>':'';
   let v=en.pall?l:l.slice(0,3);if(en.pay&&!v.some(p=>p.id===en.pay)){const p=l.find(p=>p.id===en.pay);if(p)v=[p,...v.slice(0,2)]}
   return`<div class="pay ${en.pall?'all':''}" role="group" aria-label="${en.t==='out'?'支払い方法':en.t==='in'?'入金先':'出す口座'}">${v.map(p=>`<button data-a="epay:${esc(p.id)}" aria-pressed="${en.pay===p.id||(!en.pay&&!!p.main)}">${esc(p.name)}</button>`).join('')}${!en.pall&&(l.length>3||en.t==='out')?`<button class="mo" data-a="epall">ほか</button>`:en.pall&&en.t==='out'?'<button class="mo" style="flex:1 1 30%" data-a="go:pays">登録・設定</button>':''}</div>`}
-const payInfo=()=>{if(en.t!=='out')return'';const c=S.cards?.[en.pay],a=S.accts?.[en.pay];if(c&&isD(en.date))return`${md(debit(c,en.date))}に${esc(S.accts?.[c.acct]?.name||'普段使う口座')}から引き落とし`;if(a&&['cash','emoney'].includes(a.kind)&&!(hid()&&cfg().hideW)){const n=acctNow({id:en.pay,...a})-(en.id?0:num(en.amt));return`${esc(a.name)}の残り ${n<0?`<span class="red">${yen(n)}</span>`:yen(n)}`}return''};
+const payInfo=()=>{if(en.t!=='out')return'';const c=S.cards?.[en.pay],a=S.accts?.[en.pay];if(c&&isD(en.date)){const d=debit(c,en.date),b=S.accts?.[c.acct]||mainA(),y=d.slice(0,4)===today().slice(0,4)||d>today()?'':d.slice(0,4)+'年';return`${y}${md(d)}に${esc(b?.name||'普段使う口座')}から引き落とし${d<=today()?'済み':''}${b&&d<b.date?'<br>今の残高は変わりません':''}`}if(a&&['cash','emoney'].includes(a.kind)&&!(hid()&&cfg().hideW)){const n=acctNow({id:en.pay,...a})-(en.id?0:num(en.amt));return`${esc(a.name)}の残り ${n<0?`<span class="red">${yen(n)}</span>`:yen(n)}`}return''};
 /* 打っている金額を引いた後の残り */
 function leftLine(){const m=M(nowPer()),[a,b]=range(nowPer()),v=en.t==='out'&&!en.ex&&!en.id&&en.date>=a&&en.date<=b?num(en.amt):0;return m.budget?`あと使えるお金 <b class="n ${m.left-v<0?'red':''}" style="font-weight:600;color:${m.left-v<0?'':'var(--ink)'}">${yen(m.left-v)}</b>`:''}
 function drawEntry(){
@@ -598,10 +598,13 @@ function drawEntry(){
   <div class="keys">${[1,2,3,4,5,6,7,8,9,'00',0].map(k=>`<button data-a="key:${k}">${k}</button>`).join('')}<button data-a="key:x" aria-label="1文字消す">${I('del')}</button></div>
   <p class="sub" style="text-align:center">${en.id?'カテゴリを選び直して保存できます':en.t==='save'?'金額を打って、貯金先を押すと保存':'金額を打って、カテゴリを押すと保存'}</p>
   ${!en.id&&en.t==='in'?'<button class="btn s w" data-a="slip">給与明細から記入</button>':''}
-  <details id="e-det" ${open1?'open':''}><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--blue)">日付・メモ${en.date===today()?'':`（${+en.date.slice(5,7)}/${+en.date.slice(8)}）`}</summary><div style="display:grid;gap:10px"><div class="two"><input id="e-date" type="date" aria-label="日付" value="${en.date}"><input id="e-memo" placeholder="メモ（任意）" aria-label="メモ" maxlength="100" value="${esc(en.memo)}"></div><div class="chips" id="memo-s" role="group" aria-label="前に書いたメモ"></div>
+  <details id="e-det" ${open1?'open':''}><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--blue)"><span id="e-dl">${dlTxt()}</span></summary><div style="display:grid;gap:10px"><div class="two"><input id="e-date" type="date" aria-label="日付" value="${en.date}"><input id="e-memo" placeholder="メモ（任意）" aria-label="メモ" maxlength="100" value="${esc(en.memo)}"></div><div class="chips" id="memo-s" role="group" aria-label="前に書いたメモ"></div><p class="sub" id="e-due" aria-live="polite">${dueTxt()}</p>
   ${en.t!=='in'?`<div class="chips"><button data-a="${en.t==='out'?'ex':'neg'}" aria-pressed="${en.t==='out'?en.ex:en.neg}">${en.t==='out'?'予算に含めない':'引き出す'}</button></div>`:''}</div></details>
   ${en.id?`<div class="two"><button class="btn r" data-a="edel">削除</button><button class="btn" data-a="esave">保存</button></div>`:''}</div>`);
   memoSug();$('#e-det').addEventListener('toggle',e=>{if(en)en.det=e.target.open});$('#amt').focus({preventScroll:true})}
+const dlTxt=()=>`日付・メモ${!isD(en.date)||en.date===today()?'':`（${+en.date.slice(5,7)}/${+en.date.slice(8)}）`}`;
+/* 日付のすぐ下にも引き落とし日を出す。今日以外の日付にしたときだけ */
+const dueTxt=()=>S.cards?.[en.pay]&&en.date!==today()?payInfo():'';
 const infoLine=()=>[leftLine(),payInfo()].filter(Boolean).join('<br>');
 const amtShow=()=>{$('#amt').value=yen(num(en.amt));$('#e-left').innerHTML=infoLine()};
 function saveEntry(){
@@ -903,7 +906,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
 document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='su')return void(su&&suNext());if(!form?.s.ok)return;const f=form,m=f.s.ok(vals());if(m){const x=$('#err');x.textContent=m;x.hidden=false}else if(form===f)close()});
 document.addEventListener('input',e=>{const t=e.target,i=t.id;
   if(i==='amt'){en.amt=t.value.normalize('NFKC').replace(/\D/g,'').replace(/^0+/,'').slice(0,9);amtShow()}
-  else if(i==='e-date')en.date=t.value;else if(i==='e-memo'){en.memo=t.value;memoSug()}
+  else if(i==='e-date'){en.date=t.value;amtShow();$('#e-dl').textContent=dlTxt();$('#e-due').innerHTML=dueTxt()}else if(i==='e-memo'){en.memo=t.value;memoSug()}
   else if(i==='word'){word=t.value;$('#days').innerHTML=daysHTML()}
   else if(i==='r-m'){sim.m=Math.max(0,num(t.value.normalize('NFKC')));calc()}
   else if(i==='r-buy'||i==='r-bonus'){sim[i.slice(2)]=Math.max(0,num(t.value.normalize('NFKC')));calc()}
